@@ -30,17 +30,19 @@ import {
 // Types — kept for backward compatibility with existing API routes
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export type TaskStatus =
+export type ManagedTaskStatus =
   | 'pending'
   | 'running'
   | 'processing'
   | 'completed'
   | 'failed'
   | 'cancelled';
+// ts-matrix: 對外相容別名 (API 不變)
+export type { ManagedTaskStatus as TaskStatus };
 
-export interface TaskProgress {
+export interface ManagedTaskProgress {
   readonly taskId: string;
-  readonly status: TaskStatus;
+  readonly status: ManagedTaskStatus;
   readonly taskType?: 'report_generation' | 'grammar_rewrite' | 'ocr_processing';
   readonly templateId?: string;
   readonly noteIds?: readonly string[];
@@ -76,10 +78,14 @@ export interface TaskProgress {
     readonly imagery?: boolean;
   };
 }
+// ts-matrix: 對外相容別名 (API 不變)
+export type { ManagedTaskProgress as TaskProgress };
+
+export type TaskRenderOptions = { charts?: boolean; imagery?: boolean };
 
 export const DEFAULT_RENDER_OPTIONS = { charts: true, imagery: true };
 
-export function normalizeRenderOptions(opts?: any): { charts: boolean; imagery: boolean } {
+export function normalizeRenderOptions(opts?: TaskRenderOptions): { charts: boolean; imagery: boolean } {
   if (!opts || typeof opts !== 'object') {
     return { ...DEFAULT_RENDER_OPTIONS };
   }
@@ -90,16 +96,16 @@ export function normalizeRenderOptions(opts?: any): { charts: boolean; imagery: 
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// In-Memory Overlay (for backward compat with TaskProgress shape)
+// In-Memory Overlay (for backward compat with ManagedTaskProgress shape)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const tasks = new Map<string, TaskProgress>();
+const tasks = new Map<string, ManagedTaskProgress>();
 const taskTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 const taskCancelled = new Set<string>();
 const RESULT_TTL_MS = 3600000;
 
-/** Map a TaskState (Redis) to a TaskProgress (legacy API shape) */
-function stateToProgress(state: TaskState, extra?: Partial<TaskProgress>): TaskProgress {
+/** Map a TaskState (Redis) to a ManagedTaskProgress (legacy API shape) */
+function stateToProgress(state: TaskState, extra?: Partial<ManagedTaskProgress>): ManagedTaskProgress {
   const currentChapter = state.completedChapters.length;
   const runningChapter = Object.entries(state.chapters).find(([, ch]) => ch.status === 'running');
   const wordsSoFar = Object.values(state.chapters).reduce((sum, ch) => sum + (ch.words || 0), 0);
@@ -118,7 +124,7 @@ function stateToProgress(state: TaskState, extra?: Partial<TaskProgress>): TaskP
 
   return {
     taskId: state.taskId,
-    status: state.status as TaskStatus,
+    status: state.status as ManagedTaskStatus,
     taskType: 'report_generation',
     currentChapter,
     totalChapters: state.totalChapters,
@@ -165,7 +171,7 @@ export function createTask(
     scope1Tco2e: number;
     scope2Tco2e: number;
   },
-  renderOptions?: any,
+  renderOptions?: TaskRenderOptions,
 ): string {
   const taskId = `tsk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const now = new Date().toISOString();
@@ -175,7 +181,7 @@ export function createTask(
   const totalChapters = chapterMap[templateId?.toLowerCase() || 'gri'] || 28;
 
   // In-memory overlay (for immediate reads)
-  const task: TaskProgress = {
+  const task: ManagedTaskProgress = {
     taskId,
     status: 'pending',
     taskType: 'report_generation',
@@ -209,7 +215,7 @@ export function createTask(
   return taskId;
 }
 
-export async function getTask(taskId: string): Promise<TaskProgress | null> {
+export async function getTask(taskId: string): Promise<ManagedTaskProgress | null> {
   // Try in-memory first (fastest, always up-to-date during processing)
   const memTask = tasks.get(taskId);
   if (memTask) return memTask;
@@ -228,7 +234,7 @@ export async function getTask(taskId: string): Promise<TaskProgress | null> {
   return null;
 }
 
-export function getAllTasks(): TaskProgress[] {
+export function getAllTasks(): ManagedTaskProgress[] {
   return Array.from(tasks.values());
 }
 
@@ -243,7 +249,7 @@ export function cancelTask(taskId: string): boolean {
     taskTimeouts.delete(taskId);
   }
 
-  const updated: TaskProgress = {
+  const updated: ManagedTaskProgress = {
     ...task,
     status: 'cancelled',
     updatedAt: new Date().toISOString(),
@@ -292,7 +298,7 @@ export function cleanupOldTasks(): number {
 // Real Async Report Generation (Redis-enhanced)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export type ProgressCallback = (progress: TaskProgress) => void;
+export type ProgressCallback = (progress: ManagedTaskProgress) => void;
 
 interface RagChunk {
   content: string;
@@ -340,7 +346,7 @@ export function startAsyncTask(
           .update(`${taskId}:${report?.totalWords ?? wordsSoFar}`)
           .digest('hex');
 
-        const result: TaskProgress = {
+        const result: ManagedTaskProgress = {
           ...current,
           status: 'completed',
           currentChapter: totalChapters,
@@ -363,7 +369,7 @@ export function startAsyncTask(
         completeTaskStateRedis(taskId, result).catch(() => {});
       } catch (err) {
         const errorMsg = err instanceof Error ? err.message : 'Unknown error';
-        const failed: TaskProgress = {
+        const failed: ManagedTaskProgress = {
           ...current,
           status: 'failed',
           updatedAt: new Date().toISOString(),
@@ -476,7 +482,7 @@ export function startAsyncTask(
         wordsSoFar += chapterWords;
         chapterIndex++;
 
-        const progress: TaskProgress = {
+        const progress: ManagedTaskProgress = {
           ...current,
           status: 'running',
           currentChapter: chapterIndex,
@@ -522,7 +528,7 @@ export function startAsyncTask(
         wordsSoFar += chapterWords;
         chapterIndex++;
 
-        const progress: TaskProgress = {
+        const progress: ManagedTaskProgress = {
           ...current,
           status: 'running',
           currentChapter: chapterIndex,
@@ -563,13 +569,13 @@ async function updateTaskStateRedis(taskId: string, status: string): Promise<voi
   if (state) {
     await setTaskState({
       ...state,
-      status: status as TaskStatus,
+      status: status as ManagedTaskStatus,
       updatedAt: new Date().toISOString(),
     });
   }
 }
 
-async function completeTaskStateRedis(taskId: string, result: TaskProgress): Promise<void> {
+async function completeTaskStateRedis(taskId: string, result: ManagedTaskProgress): Promise<void> {
   const state = await getTaskState(taskId);
   if (!state) return;
 

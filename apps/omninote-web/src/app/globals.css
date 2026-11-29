@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =============================================================================
+   JunAiKey 基礎設計層 Base design layer：
+   @esggo/tailwind-preset/junaikey-ui（代幣＋元件樣式）已於 layout.tsx 先行引入。
+   本檔為 OmniNote 應用層：液態玻璃表面識別＋對基礎層之最小覆寫與語意延伸。
+   The JunAiKey UI stylesheet is imported first in layout.tsx (tokens + components).
+   This file is the OmniNote app layer: liquid-glass surface identity plus minimal
+   overrides and semantic extensions over the base layer.
+   ============================================================================= */
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(0, 168, 150, 0.16), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(0, 86, 179, 0.20), transparent 55%),
+    radial-gradient(700px 700px at 50% 110%, rgba(218, 175, 55, 0.10), transparent 60%),
+    #0f172a;
+  color: #e2e8f0;
+  min-height: 100vh;
+}
+
+/* 液態玻璃面板 Liquid glass panel（圓角改由 JunAiKey 代幣衍生 radius now derives from the JunAiKey token） */
+.glass {
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.45));
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: var(--r-xl);
+  box-shadow:
+    0 8px 32px rgba(2, 6, 23, 0.45),
+    inset 0 1px 0 rgba(226, 232, 240, 0.08);
+}
+
+.glass-hover {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.glass-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 168, 150, 0.45);
+  box-shadow: 0 12px 40px rgba(2, 6, 23, 0.55), 0 0 24px rgba(0, 168, 150, 0.12);
+}
+
+/* 三態品牌光暈 Tri-phase brand glow */
+.phase-alpha { --phase: #00a896; }
+.phase-sigma { --phase: #0056b3; }
+.phase-omega { --phase: #eeb21b; }
+
+.phase-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: var(--phase, #64748b);
+  box-shadow: 0 0 10px var(--phase, #64748b);
+}
+
+/* 輸入控制 Form control（疊加於 JunAiKey .field 之上）
+   覆寫：JunAiKey .field 之 12px 下距回歸本應用 utility 間距治理；
+   焦點環改由 JunAiKey 代幣（--focus／--primary-soft）衍生。
+   Overlays JunAiKey .field. Overrides: its 12px bottom margin returns to
+   utility-controlled spacing; the focus ring now derives from JunAiKey tokens. */
+.field {
+  width: 100%;
+  margin-bottom: 0;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.6);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  color: #e2e8f0;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.field:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+/* JunAiKey .status 語意延伸 Semantic extensions（在線/離線；色彩由代幣衍生 colors derive from tokens） */
+.status.online {
+  color: var(--success);
+  background: rgba(88, 201, 111, 0.12);
+}
+
+.status.offline {
+  color: var(--danger);
+  background: rgba(238, 119, 119, 0.12);
+}
+/* JunAiKey .filter-chip 語意延伸 Semantic extensions（選中態，色彩由代幣衍生 selected states derive from tokens） */
+.filter-chip.chip-on { color: var(--primary); background: var(--primary-soft); border-color: var(--primary); }
+.filter-chip.chip-on-success { color: var(--success); background: rgba(88, 201, 111, 0.12); border-color: var(--success); }
+.filter-chip.chip-on-warning { color: var(--warning); background: rgba(217, 178, 60, 0.12); border-color: var(--warning); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+/* 捲軸色改由 JunAiKey --gray-500 代幣混色，前值保留為 fallback（不支援 color-mix 之瀏覽器）
+   Scrollbar thumb now mixes the JunAiKey --gray-500 token; original value kept as fallback */
+::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--gray-500) 40%, transparent); border-radius: 8px; }

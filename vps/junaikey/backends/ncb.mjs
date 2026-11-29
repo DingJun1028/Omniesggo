@@ -5,7 +5,7 @@
 //   POST   /create/{table}?instance={project}      — create
 //   GET    /read/{table}?instance={project}        — list (paginated)
 //   GET    /read/{table}/{id}?instance={project}   — read by id
-//   POST   /search/{table}?instance={project}      — search (body: filters)
+//   GET    /read/{table}?instance={project}&<field>=<v> — filter (2026-11-23: POST /search 已停用)
 //   PUT    /update/{table}/{id}?instance={project} — update by id
 //   DELETE /delete/{table}/{id}?instance={project} — delete by id
 //   POST   /bulk/create/{table}?instance={project} — bulk insert
@@ -100,9 +100,28 @@ export function createNcbBackend({ base, token, project, tables = NCB_TABLES }) 
     return rows.length;
   }
 
-  async function _search(table, body = {}) {
-    const r = await _req(`/search/${table}`, { method: 'POST', body: JSON.stringify(body) });
-    return r.data || [];
+  async function _search(table, filter = {}) {
+    // NCB 已停用 POST /search/{table} (404/deprecated) → 改用 GET /read/{table} 欄位查詢參數
+    // 已驗證支援: 欄位等值 (event=x)、__like (tags__like)、__gte/__lte (ts__gte/ts__lte)
+    // 只做 server-side 粗篩,精確過濾仍由呼叫端 filterEntries 收尾
+    const qs = new URLSearchParams({ page: '1', limit: String(DEFAULT_NCB_LIST_LIMIT) });
+    if (filter.event) qs.set('event', filter.event);
+    if (filter.tag) qs.set('tags__like', filter.tag);
+    if (filter.since) qs.set('ts__gte', filter.since);
+    if (filter.until) qs.set('ts__lte', filter.until);
+
+    const all = [];
+    let page = 1;
+    while (true) {
+      qs.set('page', String(page));
+      const r = await _req(`/read/${table}?${qs}`);
+      const data = r.data || [];
+      all.push(...data);
+      if (!r.metadata?.hasMore) break;
+      page++;
+      if (page > MAX_NCB_PAGES) break;
+    }
+    return all;
   }
 
   return {
@@ -142,25 +161,59 @@ export function createNcbBackend({ base, token, project, tables = NCB_TABLES }) 
     },
 
     async writeSkills(skills) {
-      // 取代式: 刪除現有 + bulk insert 新集合 (含 F-04 level 欄位)
-      try { await _deleteAll(tables.skills); } catch { /* table may not exist yet */ }
-      if (!skills.length) return;
-      try {
-        await _bulkCreate(tables.skills, skills.map(s => ({
+      // upsert 式取代: 逐筆比對更新 + 刪除孤兒/重複列
+      // (舊版 delete-all+reinsert 在 _deleteAll 靜默失敗時會整表翻倍,已根治)
+      let rows = [];
+      try { rows = await _listAll(tables.skills); }
+      catch (e) { if (e.message.includes("doesn't exist")) return; throw e; }
+      const byName = new Map();
+      for (const r of rows) {
+        const ex = byName.get(r.name);
+        if (!ex || String(r.updatedat || '') > String(ex.updatedat || '')) byName.set(r.name, r);
+      }
+      const newNames = new Set();
+      for (const s of skills) {
+        if (!s?.name || newNames.has(s.name)) continue;
+        newNames.add(s.name);
+        const cur = byName.get(s.name);
+        const traitsSame = JSON.stringify(parseJSONField(cur?.traits) || []) === JSON.stringify(s.traits || []);
+        const levelSame = (cur?.level || 'L1') === (s.level || 'L1');
+        const bodySame = (cur?.body || '') === (s.body || '');
+        if (cur && traitsSame && levelSame && bodySame) continue;
+        const doc = {
           name: s.name, body: s.body, traits: s.traits,
           level: s.level || 'L1',
           updatedat: s.updatedAt || new Date().toISOString(),
-        })));
-      } catch (e) {
-        // 若 skills table 缺 level column,降級為不寫 (但要 throw 讓 caller 知道)
-        if (e.message.includes("Unknown column 'level'")) {
-          // retry without level
-          await _bulkCreate(tables.skills, skills.map(s => ({
-            name: s.name, body: s.body, traits: s.traits, updatedat: s.updatedAt || new Date().toISOString(),
-          })));
-          return;
+        };
+        if (cur?.id) {
+          try {
+            await _req(`/update/${tables.skills}/${cur.id}`, { method: 'PUT', body: JSON.stringify(toNCBPayload(doc)) });
+          } catch (e) {
+            if (e.message.includes("Unknown column 'level'")) {
+              const { level, ...rest } = doc;
+              await _req(`/update/${tables.skills}/${cur.id}`, { method: 'PUT', body: JSON.stringify(toNCBPayload(rest)) });
+            } else throw e;
+          }
+        } else {
+          try {
+            await _bulkCreate(tables.skills, [doc]);
+          } catch (e) {
+            if (e.message.includes("Unknown column 'level'")) {
+              const { level, ...rest } = doc;
+              await _bulkCreate(tables.skills, [rest]);
+            } else throw e;
+          }
         }
-        if (!e.message.includes("doesn't exist")) throw e;
+      }
+      // 刪除: 名稱不在新集合的孤兒列 + 同名非保留的重複列
+      for (const r of rows) {
+        if (!r.id) continue;
+        const keep = byName.get(r.name);
+        const isOrphan = !newNames.has(r.name);
+        const isDup = keep?.id !== undefined && r.id !== keep.id;
+        if (isOrphan || isDup) {
+          try { await _deleteById(tables.skills, r.id); } catch { /* best-effort */ }
+        }
       }
     },
 
@@ -205,7 +258,7 @@ export function createNcbBackend({ base, token, project, tables = NCB_TABLES }) 
       let rows;
       try {
         rows = useServerSideSearch
-          ? await _search(tables.memory, _buildSearchBody(filter))
+          ? await _search(tables.memory, filter)
           : await _listAll(tables.memory);
       } catch (e) { if (e.message.includes("doesn't exist")) return []; throw e; }
       const entries = rows.map(r => {
@@ -317,13 +370,3 @@ export function createNcbBackend({ base, token, project, tables = NCB_TABLES }) 
   };
 }
 
-function _buildSearchBody(filter) {
-  // NCB /search 端點: WHERE clause 只接欄位名運算,不收 limit/page/contains
-  // limit 由後端在 _search 後本地 trim
-  const body = {};
-  if (filter.event) body.event = filter.event;
-  if (filter.tag) body.tags = filter.tag;
-  if (filter.since) body.ts_gte = filter.since;
-  if (filter.until) body.ts_lte = filter.until;
-  return body;
-}
