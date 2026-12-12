@@ -4,7 +4,7 @@ export { AUDIT_RULES, buildVerificationPackage, isAssuranceReady } from './verif
 export type {
   AssuranceStatus,
   BuildPackageOptions,
-  EvidenceChain,
+  AssuranceEvidenceChain,
   VerificationPackage,
 } from './verification-package';
 export {

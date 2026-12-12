@@ -29,7 +29,7 @@ export const AUDIT_RULES = [
 ] as const;
 
 /** 證據鏈: 三段 hash 鎖定 + 方法論 */
-export interface EvidenceChain {
+export interface AssuranceEvidenceChain {
   readonly standard: 'ISO-14064-1';
   readonly verificationStandard: 'ISO-14064-3';
   readonly reportAttestationHash: string;
@@ -53,7 +53,7 @@ export interface VerificationPackage {
   readonly tickCount: number;
   readonly scopeCount: number;
   readonly findingCodes: readonly string[];
-  readonly evidenceChain: EvidenceChain;
+  readonly evidenceChain: AssuranceEvidenceChain;
   readonly status: AssuranceStatus;
   readonly notes: readonly string[];
   readonly packageHash: string;
@@ -111,7 +111,7 @@ export function buildVerificationPackage(
   }
   const status: AssuranceStatus = notes.length === 0 ? 'assurance-ready' : 'internal-only';
 
-  const evidenceChain: EvidenceChain = {
+  const evidenceChain: AssuranceEvidenceChain = {
     standard: 'ISO-14064-1',
     verificationStandard: 'ISO-14064-3',
     reportAttestationHash: report.attestationHash,
