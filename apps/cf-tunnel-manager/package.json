@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "cloudflare": "^7.3.0"
+    "cloudflare": "^7.5.0"
   },
   "devDependencies": {
     "tsx": "^4.23.15",
