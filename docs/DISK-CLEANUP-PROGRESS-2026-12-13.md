@@ -6,8 +6,8 @@
 
 | 項目 | 清理前 | 清理後（進行中） |
 |---|---|---|
-| C: Free | 3.42 GB | **148 GB+** |
-| C: Used | 471.73 GB | 328 GB |
+| C: Free | 3.42 GB | **156.57 GB** |
+| C: Used | 471.73 GB | 約 318.5 GB |
 
 ## 硬碟被什麼吃掉（du64 實測 on-disk）
 
@@ -45,8 +45,8 @@
 
 ## 進行中 / 待辦
 
-- [ ] 批次刪除 `_verify_*` 過期副本與註冊 worktrees（背景執行中），完後 `pnpm store prune`
-- [ ] Hermes cache/tools 舊版清理（排在批次刪除之後自動續跑）
+- [x] 批次刪除 `_verify_*` 過期副本與註冊 worktrees，完後 `pnpm store prune`（1.26GB）
+- [x] Hermes cache/tools 舊版清理
 - [ ] Explorer 右鍵 WIN 三支影片「Free up space」收回本機 7.36GB
 - [ ] 確認 Friday AI 重啟後無錯誤對話框
 - [ ] `esggo-pr8`、`wt-fix-aistation-body` 去留（patch 已備份至 iCloudDrive）
@@ -60,6 +60,14 @@
 - Hermes：`state.db.pre-update-emergency-*.partial` 4.89GB 已刪（12/9 緊急備份，系統其後正常運行）；`hermes-agent\venv.stale.*` 0.53GB 已刪；`cache\pnpm`/`cache\uv` 與 tools 舊版排隊清（等批次刪除完成自動續跑）
 - Friday AI Desktop：空間釋放後重啟，程序自 01:18 正常運行（舊錯誤對話框程序已結束）
 - WIN 三支影片本機仍為實體（attrib +U 已下達，provider 未收回）；Explorer 右鍵「Free up space」為確定路徑
+
+## 最終結果（2026-12-13 批次完成）
+
+- 批次刪除完成：`_oatwins1207_nm2_trash`、`_verify_cf908`、`_verify_pr890`、`_verify_cf`、`_verify_5tb` 及小型 `_verify_*` 已刪；註冊 worktrees `_verify_oatwins1006`、`_verify_oatwins1207`、`_verify_oatwins_zod`、`_verify_rg`、`esggo-wt1`、`wt-pr1173-rebase`、`C:\tmp\esggo-main`、`wt-pnpmfix` 已移除並 prune（esggo worktree list 僅剩主 clone、本報告分支工作樹、`wt-fix-aistation-body` 與 `esggo-pr8`（dirty 已存 patch）、`.worktrees/t_34bbb3ce`、`esggo-wt-ftgsync`）。
+- `pnpm store prune`（刪除過期副本後執行）：Removed 27,807 files（1.26 GB）、245 packages。
+- Hermes：`cache\pnpm`、`cache\uv`、`cache\pruned/spillover/web/browser` 已清；tools 舊版已刪（cua-driver 0.21、llamacpp-vulkan 11671/11370、chromium-1208、git 2.53、python 3.14.7、npm 12.0.2、node 26.7.0、`.staging-yvicc6j9`，以 `tools\facts.json` 現行版本為準）；`backups` 1.5GB zip、`profiles`、`skills`、`state.db`（使用中）保留。
+- 磁碟：Free **156.57GB**（finalize 腳本 END 實測），總容量 475.14GB。
+- 待使用者手動：Explorer 右鍵 WIN 三支檔案「Free up space」收回本機 7.36GB（雲端副本已驗證存在）；確認 Friday AI 無錯誤對話框。
 
 ## 驗證方法備註
 
