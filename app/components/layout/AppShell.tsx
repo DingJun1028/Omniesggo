@@ -22,6 +22,7 @@ const NAV_ITEMS = [
   { href: '/village', label: '村莊治理', icon: Users },
   { href: '/omni-agent', label: 'AI 控制台', icon: Bot },
   { href: '/resources', label: '資源總覽', icon: Settings },
+  { href: '/rwd-platform', label: 'A08 RWD 平台', icon: Globe },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
