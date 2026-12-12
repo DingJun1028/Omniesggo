@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: '/pricing', label: '定價方案' },
   { href: '/resources', label: '資源中心' },
   { href: '/about', label: '關於我們' },
+  { href: '/rwd-platform', label: 'RWD 平台' },
 ];
 
 export function MarketingHeader() {
