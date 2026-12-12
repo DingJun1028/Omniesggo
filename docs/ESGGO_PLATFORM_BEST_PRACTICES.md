@@ -478,7 +478,7 @@ OpenCode 和 Hermes 之間建立雙向整合，實現工具共享和任務委派
 
 | 伺服器 | 用途 | 配置 |
 |--------|------|------|
-| `my-server` | 文件系統訪問 | `npx -y @modelcontextprotocol/server-filesystem /c/Project/esggo-learning-center` |
+| `my-server` | 文件系統訪問 | `npx -y @modelcontextprotocol/server-filesystem@2.4.2 /c/Project/esggo-learning-center` |
 | `shared-url-mcp` | 共享 URL 讀取 | `node /c/Users/dingj/shared_url_mcp/dist/index.js` |
 
 ### 整合腳本
