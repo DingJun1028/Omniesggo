@@ -51,6 +51,16 @@
 - [ ] 確認 Friday AI 重啟後無錯誤對話框
 - [ ] `esggo-pr8`、`wt-fix-aistation-body` 去留（patch 已備份至 iCloudDrive）
 
+## 更新（2026-12-13 續）
+
+- Free 152.76GB、Used 328GB（持續下降中）
+- `Go_old`（0.37GB 舊 Go SDK）已刪；`C:\go` go1.27 為現行版
+- `wt-merge-main`（10/27 舊 main worktree，乾淨）經 `git worktree remove --force` 移除並 prune
+- Dirty worktree 差異已存 patch：`iCloudDrive\Cleanup-Patches\esggo-pr8-dirty-2026-12-13.patch`（20KB）、`wt-fix-aistation-body-dirty-2026-12-13.patch`（57KB），原 worktree 保留
+- Hermes：`state.db.pre-update-emergency-*.partial` 4.89GB 已刪（12/9 緊急備份，系統其後正常運行）；`hermes-agent\venv.stale.*` 0.53GB 已刪；`cache\pnpm`/`cache\uv` 與 tools 舊版排隊清（等批次刪除完成自動續跑）
+- Friday AI Desktop：空間釋放後重啟，程序自 01:18 正常運行（舊錯誤對話框程序已結束）
+- WIN 三支影片本機仍為實體（attrib +U 已下達，provider 未收回）；Explorer 右鍵「Free up space」為確定路徑
+
 ## 驗證方法備註
 
 - 大小：Sysinternals `du64 -c`（on-disk）、`GetCompressedFileSizeW` 實體大小（區分佔位 vs 實體）
