@@ -179,12 +179,19 @@ async function pollOnce(args, token) {
     const projectStatus = status === 200 ? data?.projectStatus : null;
     if (projectStatus?.status) return projectStatus;
     if (args.verbose) console.log(`  ...gate not ready (HTTP ${status}); retrying.`);
-    return null;
+    // Only a confirmed 404 (no PR analysis computed) may downgrade to the
+    // exit-3 warning. Any other verdict-less response is an API error and
+    // must stay blocking (exit 2) if it persists to the deadline.
+    return status === 404
+      ? { status: null, notComputed404: true }
+      : { status: null, apiError: `unexpected HTTP ${status} without a projectStatus verdict` };
   } catch (err) {
-    // Transient SonarCloud API errors (e.g. while the Automatic Analysis for a
-    // fresh push is being re-indexed) are retried until the deadline expires.
+    // Transient SonarCloud API errors (403/5xx/network, e.g. while the
+    // Automatic Analysis for a fresh push is being re-indexed) are retried
+    // until the deadline; if they never recover they stay exit 2, never
+    // the exit-3 not-computed warning reserved for confirmed 404s.
     if (args.verbose) console.log(`  ...API error: ${err?.message ?? err}; retrying.`);
-    return null;
+    return { status: null, apiError: err?.message ?? String(err) };
   }
 }
 
@@ -208,12 +215,14 @@ export async function pollGate(args, token, pollOnceImpl = pollOnce) {
   const settleDeadline = startedAt + args.settle * 1000;
   const overallDeadline = startedAt + args.timeout * 1000;
   let lastStatus = null;
+  let lastNonVerdict = null; // latest 404 / API-error marker, for outcome split
   let verdict = null;      // currently observed verdict value
   let verdictSince = null; // when this verdict value was first observed
   while (Date.now() < overallDeadline) {
     const t0 = Date.now();
     const projectStatus = await pollOnceImpl(args, token);
-    if (projectStatus) {
+    if (projectStatus && !projectStatus.status) lastNonVerdict = projectStatus;
+    if (projectStatus?.status) {
       lastStatus = projectStatus;
       const value = projectStatus.status;
       if (value !== verdict) {
@@ -241,7 +250,11 @@ export async function pollGate(args, token, pollOnceImpl = pollOnce) {
     const elapsed = Date.now() - t0;
     await new Promise((r) => setTimeout(r, Math.max(0, args.interval * 1000 - elapsed)));
   }
-  return lastStatus;
+  // A known verdict (OK/WARN/ERROR) always wins. With only UNKNOWN or no
+  // verdict, the LAST observation decides: exhausted API errors stay
+  // blocking, a final confirmed 404 is the not-computed case.
+  if (lastStatus && lastStatus.status !== "UNKNOWN") return lastStatus;
+  return lastNonVerdict ?? lastStatus;
 }
 
 /**
@@ -254,6 +267,16 @@ export function decideGateOutcome(args, lastStatus) {
   const status = lastStatus?.status ?? null;
   if (status === "ERROR") return { action: "fail", exitCode: 1, status };
   if (status === "OK" || status === "WARN") return { action: "pass", exitCode: 0, status };
+  // Exhausted API errors (403/5xx/network) and verdict-less results of
+  // unknown origin stay blocking in both contexts; exit 3 is reserved for
+  // a confirmed not-computed PR analysis (404) or an UNKNOWN verdict.
+  if (lastStatus?.apiError) return { action: "api-error", exitCode: 2, status };
+  if (args.pullRequest == null) {
+    return { action: "not-computed-branch", exitCode: 2, status };
+  }
+  if (!lastStatus?.notComputed404 && status !== "UNKNOWN") {
+    return { action: "api-error", exitCode: 2, status };
+  }
   return args.pullRequest != null
     ? { action: "not-computed-pr", exitCode: 3, status }
     : { action: "not-computed-branch", exitCode: 2, status };
@@ -301,6 +324,9 @@ async function main() {
   }
   if (outcome.action === "not-computed-branch") {
     fail(`quality gate not computed within ${args.timeout}s for ${where}.`);
+  }
+  if (outcome.action === "api-error") {
+    fail(`quality gate could not be read within ${args.timeout}s for ${where}: ${lastStatus?.apiError ?? "no verdict and no confirmed 404"}.`);
   }
 
   console.log(`Quality gate status: ${lastStatus.status}`);

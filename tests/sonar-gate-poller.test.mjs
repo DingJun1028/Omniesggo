@@ -54,6 +54,7 @@ async function runScenario(timeline, args) {
         if (clock >= from) verdict = value;
       }
       if (verdict === null) return null;
+      if (typeof verdict === "object") return verdict;
       return { status: verdict, conditions: [] };
     };
     const result = await pollGate(args, "stub-token", pollOnceStub);
@@ -150,10 +151,22 @@ await t("script keeps the --stability guard flag and its budget check", async ()
 const prArgs = { ...baseArgs, pullRequest: 410, branch: null };
 const branchArgs = { ...baseArgs, pullRequest: null, branch: "main" };
 
-await t("PR context + never computed (null) -> not-computed-pr exit 3", async () => {
-  const o = decideGateOutcome(prArgs, null);
+await t("PR context + confirmed 404 -> not-computed-pr exit 3", async () => {
+  const o = decideGateOutcome(prArgs, { status: null, notComputed404: true });
   assert.equal(o.action, "not-computed-pr");
   assert.equal(o.exitCode, 3);
+});
+
+await t("PR context + exhausted API error -> api-error exit 2 (never downgraded)", async () => {
+  const o = decideGateOutcome(prArgs, { status: null, apiError: "SonarCloud API 500" });
+  assert.equal(o.action, "api-error");
+  assert.equal(o.exitCode, 2);
+});
+
+await t("PR context + verdict-less unknown origin (null) -> api-error exit 2 (fail-closed)", async () => {
+  const o = decideGateOutcome(prArgs, null);
+  assert.equal(o.action, "api-error");
+  assert.equal(o.exitCode, 2);
 });
 
 await t("PR context + UNKNOWN only -> not-computed-pr exit 3", async () => {
@@ -181,10 +194,22 @@ await t("computed OK/WARN passes in both contexts (exit 0)", async () => {
   }
 });
 
-await t("pollGate with no verdict ever returned feeds the not-computed-pr outcome", async () => {
-  const { result } = await runScenario([], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
-  assert.equal(result, null);
+await t("pollGate with 404 for the whole window feeds not-computed-pr exit 3", async () => {
+  const { result } = await runScenario([[0, { status: null, notComputed404: true }]], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
   assert.equal(decideGateOutcome(prArgs, result).action, "not-computed-pr");
+  assert.equal(decideGateOutcome(prArgs, result).exitCode, 3);
+});
+
+await t("pollGate with API errors for the whole window feeds api-error exit 2", async () => {
+  const { result } = await runScenario([[0, { status: null, apiError: "SonarCloud API 403" }]], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
+  assert.equal(decideGateOutcome(prArgs, result).action, "api-error");
+  assert.equal(decideGateOutcome(prArgs, result).exitCode, 2);
+});
+
+await t("API errors that recover into a computed OK still pass", async () => {
+  const { result } = await runScenario([[0, { status: null, apiError: "SonarCloud API 500" }], [200000, "OK"]], { ...baseArgs, pullRequest: 410, branch: null });
+  assert.equal(result?.status, "OK");
+  assert.equal(decideGateOutcome(prArgs, result).action, "pass");
 });
 
 console.log(failed === 0 ? "\n" + passed + " passed" : "\n" + passed + " passed, " + failed + " FAILED");
