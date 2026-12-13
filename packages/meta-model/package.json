@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.0"
+  },
+  "description": "JunAiKey TypeScript client for Meta Model API Chat Completions + Responses (OpenAI-compatible)",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "exports": {
+    ".": "./src/meta-model.ts",
+    "./responses": "./src/responses.ts"
+  },
+  "name": "@junaikey/meta-model",
+  "private": true,
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/meta-model.test.ts tests/responses.test.ts",
+    "typecheck": "tsc --noEmit",
+    "live-verify": "node scripts/live-verify.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
