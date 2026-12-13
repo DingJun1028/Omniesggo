@@ -43,7 +43,7 @@ Omniesggo（DingJun1028/Omniesggo）為 pnpm workspace monorepo（TypeScript）�
 
 ### 4. 品質治理與 CI/CD 體系（四層）
 
-1. 硬閘門：CI Green Gate（PR 權威彙總）、TS Matrix 棘輪（drift 歸零）、Schema Traceability、Soul Lineage 血脈鎖、Sonar 品質閘（token 式 sonar-quality-gate 為權威；poller 已加 --stability 60s 新鮮裁定安定窗口杜絕 stale-verdict 競態，PR #293；Automatic Analysis 之 cancelled 屬既有現象）、Security Audit 週審；deploy.yml SSH 部署失敗已可觀測化（id ssh-deploy + outcome 回報，杜絕假綠，PR #289）。
+1. 硬閘門：CI Green Gate（PR 權威彙總）、TS Matrix 棘輪（drift 歸零）、Schema Traceability、Soul Lineage 血脈鎖、SonarCloud 品質閘已於 2026-12-14 由使用者取消使用（全體代理公告；workflow 已停用僅手動觸發，歷史裁定不得再作品質依據）、Security Audit 週審；deploy.yml SSH 部署失敗已可觀測化（id ssh-deploy + outcome 回報，杜絕假綠，PR #289）。
 2. 自動修復：OA-TWINS Auto-Repair 八類錯誤自動修復。
 3. 組裝鑄造：OmniFactory、GHCR、Sacred Pipeline、Cloudflare Pages、Oracle VPS 部署。
 4. 派遣運維：AutoSwarm 多代理協調、vibe-ci-monitor（自架 worker 部署中）。
@@ -78,7 +78,7 @@ Omniesggo（DingJun1028/Omniesggo）為 pnpm workspace monorepo（TypeScript）�
 - **lockfile 衝突**：推一次性 lockfile-sync.yml 工作流（paths 自身、pnpm install --no-frozen-lockfile、bot commit 推回、自刪）。
 - **分支與 main 衝突**：branch-sync 工作流（git merge origin/main -X ours → 重生 lockfile → push）；bot 推送後 pull_request 工作流轉 action_required 屬審批機制，以 push_files 重推既有檔同內容解鎖。
 - **Dependabot 誤解 overrides**：root pnpm override 覆寫 direct spec 時 Dependabot 會反覆開 lockfile-only PR，可比照 express 政策衝突結案。
-- **Sonar 品質閘**：失敗必先取 issue 明細（token 查 API）再修，勿盲目假說迭代；pollGate 競態已由 --settle＋--stability 安定窗口修復（--settle 等待新裁定、--stability 確保裁定持穩後採納，PR #293）。
+- **SonarCloud 已取消使用（2026-12-14 使用者決策，全體代理公告）**：不得再以 SonarCloud gate/分析結果作為品質依據；sonar-quality-gate workflow 已停用（僅 workflow_dispatch），poller 腳本與測試保留備恢復。歷史教訓（stale-verdict 安定窗口 PR #293、PR/branch 未計算分流 PR #412/#413）僅供未來若重啟時參考。
 - **TS Matrix drift**：本地改名（前綴消歧）＋ `export type { 新名 as 原名 }` 相容別名（PR #96 慣例）。
 
 ### 3. 高頻陷阱摘要

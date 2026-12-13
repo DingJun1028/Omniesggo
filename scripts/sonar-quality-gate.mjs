@@ -2,6 +2,10 @@
 
 /**
  * SonarCloud Quality Gate checker (Automatic Analysis companion).
+ * EOL (2026-12-14): SonarCloud cancelled by the owner; workflow disabled.
+ * Retained intact for a possible future re-enable. See the header of
+ * .github/workflows/sonar-quality-gate.yml. Do not treat historical
+ * SonarCloud verdicts as current quality signals.
  *
  * Polls the SonarCloud Web API for the quality-gate status of a project /
  * pull request and, on failure, prints the failing conditions plus the
