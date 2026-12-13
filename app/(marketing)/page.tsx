@@ -11,8 +11,8 @@ import { motion } from 'framer-motion';
 const FEATURES = [
   {
     icon: FileText,
-    title: 'AI 協作報告書',
-    description: '智能動態表單引擎，支援 GRI 2024、CSRD ESRS 框架，自動生成合規章節與指標建議。',
+    title: '協作報告書',
+    description: '動態表單引擎，對應 GRI 2024、CSRD ESRS 框架，協助整理章節與指標欄位。',
   },
   {
     icon: BarChart3,
@@ -21,13 +21,13 @@ const FEATURES = [
   },
   {
     icon: Shield,
-    title: '5T Hash Lock 信任機制',
-    description: '每份報告全書雜湊鎖定，證據金庫不可篡改存證，確保永續數據的可追溯與可信任。',
+    title: '5T 證據與版本紀錄',
+    description: '每份報告保留版本與雜湊紀錄，證據可追溯、可重新查驗。',
   },
   {
     icon: Users,
     title: '供應鏈盡職調查',
-    description: 'Tier 1/2 供應商風險評估、AI 合規審查、矯正行動追蹤，符合法規要求。',
+    description: 'Tier 1/2 供應商風險評估、欄位完整性檢查、矯正行動追蹤，對應法規揭露需求。',
   },
   {
     icon: TrendingUp,
@@ -36,24 +36,24 @@ const FEATURES = [
   },
   {
     icon: Zap,
-    title: '智能解析與查驗',
-    description: 'PDF 報告書自動解析、碳排數據提取、第三方查驗比對，強化內部稽核效率。',
+    title: '文件解析與查驗',
+    description: '整理 PDF 與碳排資料、比對查驗項目，協助內部稽核。',
   },
 ];
 
 const STATS = [
   { value: 'GRI 2024', label: '標準支援' },
-  { value: 'CSRD ESRS', label: 'EU 法規合規' },
-  { value: '5T', label: '信任協議' },
-  { value: 'Hash Lock', label: '不可篡改存證' },
+  { value: 'CSRD ESRS', label: 'EU 揭露框架' },
+  { value: '5T', label: '證據原則' },
+  { value: 'Version', label: '證據版本紀錄' },
 ];
 
 const BENEFITS = [
-  '節省 60% 報告撰寫時間',
-  '自動符合國際永續準則',
-  '完整證據追溯機制',
-  '跨部門協作無縫銜接',
-  '即時合規性檢查',
+  '減少重複整理時間',
+  '對應國際永續準則欄位',
+  '證據與版本可追溯',
+  '跨部門協作流程',
+  '欄位完整性檢查',
   '專業顧問支援服務',
 ];
 
@@ -75,14 +75,14 @@ export default function MarketingHomePage() {
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent-cool-soft)] border border-[var(--border-accent)] mb-6">
                 <Sparkles className="w-4 h-4 text-[var(--accent-cool)]" />
                 <span className="text-sm font-medium text-[var(--accent-cool)]">
-                  AI 驅動 • 可驗證 • 合規就緒
+                  AI 協作 • 證據可追溯 • 框架對照
                 </span>
               </div>
               
               <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight text-[var(--text-1)] mb-6 leading-tight">
                 AI 協作、
                 <span className="bg-gradient-to-r from-[var(--accent-cool)] to-emerald-400 bg-clip-text text-transparent">
-                  可驗證
+                  可追溯
                 </span>
                 的
                 <br />
@@ -90,8 +90,8 @@ export default function MarketingHomePage() {
               </h1>
               
               <p className="text-lg sm:text-xl lg:text-2xl text-[var(--text-2)] mb-10 leading-relaxed max-w-3xl mx-auto">
-                從重大性分析到碳盤查、從供應鏈盡調到信任存證，
-                一站式解決 GRI、CSRD、ESRS 合規挑戰
+                從重大性分析到碳盤查、從供應鏈盡調到證據查驗，
+                對應 GRI、CSRD、ESRS 的揭露工作
               </p>
               
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -142,10 +142,10 @@ export default function MarketingHomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12 lg:mb-16">
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-1)] mb-4">
-              全方位 ESG 合規解決方案
+              從揭露到證據的工作流程
             </h2>
             <p className="text-lg sm:text-xl text-[var(--text-2)]">
-              整合國際永續準則、AI 智能協作與信任機制，讓永續報告更簡單、更可靠
+              把框架對照、協作流程與證據紀錄放在同一個工作區
             </p>
           </div>
 
@@ -188,8 +188,8 @@ export default function MarketingHomePage() {
                 為何選擇 ESGGO
               </h2>
               <p className="text-lg text-[var(--text-2)] mb-8 leading-relaxed">
-                我們結合深厚的永續專業知識與先進 AI 技術，打造最符合台灣與國際需求的
-                ESG 報告解決方案。從合規到策略，協助企業邁向永續轉型。
+                我們把永續實務與協作工具放在一起，讓團隊能對照框架、
+                整理證據，並保留可查驗的版本紀錄。
               </p>
               <div className="space-y-4 mb-8">
                 {BENEFITS.map((benefit, index) => (
@@ -225,8 +225,8 @@ export default function MarketingHomePage() {
                 <div className="w-full h-full rounded-2xl bg-[var(--surface-1)] p-8 flex items-center justify-center">
                   <div className="text-center">
                     <Award className="w-24 h-24 text-[var(--accent-cool)] mx-auto mb-4" />
-                    <h3 className="text-2xl font-bold text-[var(--text-1)] mb-2">5T 信任協議</h3>
-                    <p className="text-[var(--text-2)]">Traceable • Transparent • Trustworthy • Transferful • True</p>
+                    <h3 className="text-2xl font-bold text-[var(--text-1)] mb-2">5T 證據原則</h3>
+                    <p className="text-[var(--text-2)]">Traceable • Trackable • Transparent • Tangible • Trustworthy</p>
                   </div>
                 </div>
               </div>
@@ -245,7 +245,7 @@ export default function MarketingHomePage() {
                 準備好開始您的永續轉型了嗎？
               </h2>
               <p className="text-lg sm:text-xl text-white/90 mb-8 max-w-2xl mx-auto">
-                加入 ESGGO，讓 AI 助力您的永續報告書，從今天開始建立可信任的 ESG 實績
+                加入 ESGGO，從今天開始建立可追溯的 ESG 紀錄
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link href="/app">

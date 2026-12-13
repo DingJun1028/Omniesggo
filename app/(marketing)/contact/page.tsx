@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import { Button } from '@esggo/ui';
 import { Card, CardContent, CardHeader, CardTitle } from '../../_components/card-primitives';
@@ -11,25 +11,58 @@ const CONTACT_ITEMS = [
   { icon: MapPin, title: '地址', value: '台北市中山區 台灣', href: null },
 ] as const;
 
+const EMPTY_FORM = {
+  name: '',
+  email: '',
+  company: '',
+  phone: '',
+  plan: '',
+  message: '',
+};
+
 export default function ContactPage() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    company: '',
-    phone: '',
-    plan: '',
-    message: '',
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('plan');
+    if (requested === 'pro') {
+      setFormData((current) => ({ ...current, plan: 'team' }));
+    } else if (requested && ['free', 'team', 'enterprise', 'other'].includes(requested)) {
+      setFormData((current) => ({ ...current, plan: requested }));
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setError('');
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          intent: 'contact',
+          source: `${window.location.pathname}${window.location.search}`,
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+
+      if (!response.ok) {
+        throw new Error(data?.error || '目前無法送出表單，請直接來信 hello@esggo.co');
+      }
+
       setSubmitted(true);
-    }, 1000);
+      setFormData(EMPTY_FORM);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '目前無法送出表單，請直接來信 hello@esggo.co');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -46,7 +79,7 @@ export default function ContactPage() {
             </div>
             <h2 className="text-2xl font-bold text-[var(--text-1)] mb-2">訊息已送出</h2>
             <p className="text-[var(--text-2)] mb-6">
-              感謝您的諮詢，我們的業務團隊將在 1-2 個工作天內與您聯繫。
+              我們會依您留下的聯絡方式回覆。若急需，也可直接來信 hello@esggo.co。
             </p>
             <Button onClick={() => setSubmitted(false)} variant="primary">
               返回聯絡頁面
@@ -112,6 +145,7 @@ export default function ContactPage() {
                           id="name"
                           name="name"
                           required
+                          maxLength={100}
                           value={formData.name}
                           onChange={handleChange}
                           className="w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-1)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-cool)] focus:border-transparent transition-all"
@@ -126,6 +160,7 @@ export default function ContactPage() {
                           id="email"
                           name="email"
                           required
+                          maxLength={254}
                           value={formData.email}
                           onChange={handleChange}
                           className="w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-1)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-cool)] focus:border-transparent transition-all"
@@ -143,6 +178,7 @@ export default function ContactPage() {
                           id="company"
                           name="company"
                           required
+                          maxLength={160}
                           value={formData.company}
                           onChange={handleChange}
                           className="w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-1)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-cool)] focus:border-transparent transition-all"
@@ -156,6 +192,7 @@ export default function ContactPage() {
                           type="tel"
                           id="phone"
                           name="phone"
+                          maxLength={50}
                           value={formData.phone}
                           onChange={handleChange}
                           className="w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-1)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-cool)] focus:border-transparent transition-all"
@@ -175,9 +212,9 @@ export default function ContactPage() {
                         className="w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-1)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-cool)] focus:border-transparent transition-all"
                       >
                         <option value="">請選擇</option>
-                        <option value="free">免費試用</option>
-                        <option value="pro">專業版</option>
-                        <option value="enterprise">企業版</option>
+                        <option value="free">Free 驗證器試用</option>
+                        <option value="team">Team</option>
+                        <option value="enterprise">Enterprise</option>
                         <option value="other">其他</option>
                       </select>
                     </div>
@@ -191,6 +228,7 @@ export default function ContactPage() {
                         name="message"
                         required
                         rows={6}
+                        maxLength={5000}
                         value={formData.message}
                         onChange={handleChange}
                         className="w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] text-[var(--text-1)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-cool)] focus:border-transparent transition-all resize-none"
@@ -198,8 +236,16 @@ export default function ContactPage() {
                       />
                     </div>
 
+                    {error && (
+                      <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                        {error}{' '}
+                        <a href="mailto:hello@esggo.co" className="font-semibold underline">
+                          寫信給我們
+                        </a>
+                      </div>
+                    )}
+
                     <Button
-                      type="submit"
                       variant="primary"
                       size="lg"
                       disabled={isSubmitting}

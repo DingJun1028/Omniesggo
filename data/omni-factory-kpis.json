@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2026-11-22T06:04:56.302756+08:00",
+  "lastUpdated": "2026-12-13T18:21:43.379684+08:00",
   "dataSource": {
     "ollama": "no-key",
     "mode": "local-sensor"
@@ -16,20 +16,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 96.78,
-          "trend": "up"
+          "value": 96.51,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 277.16,
-          "trend": "up"
+          "value": 275.47,
+          "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 86.91,
-          "trend": "up"
+          "value": 85.11,
+          "trend": "down"
         },
         {
           "name": "errors",
@@ -40,8 +40,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 91.9,
-          "trend": "up"
+          "value": 90.15,
+          "trend": "down"
         }
       ]
     },
@@ -55,19 +55,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 86.91,
-          "trend": "down"
+          "value": 88.05,
+          "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 398.97,
+          "value": 405.1,
           "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 89.92,
+          "value": 89.39,
           "trend": "down"
         },
         {
@@ -79,8 +79,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 100.0,
-          "trend": "up"
+          "value": 98.56,
+          "trend": "down"
         }
       ]
     },
@@ -94,31 +94,31 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 42.59,
-          "trend": "up"
+          "value": 41.41,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 252.44,
-          "trend": "down"
+          "value": 258.07,
+          "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 84.81,
-          "trend": "down"
+          "value": 83.27,
+          "trend": "up"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 4,
-          "trend": "down"
+          "trend": "up"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 90.97,
+          "value": 90.1,
           "trend": "down"
         }
       ]
@@ -133,19 +133,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 72.29,
-          "trend": "down"
+          "value": 72.91,
+          "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 216.93,
+          "value": 209.75,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 87.17,
+          "value": 84.56,
           "trend": "down"
         },
         {
@@ -157,7 +157,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 92.9,
+          "value": 93.86,
           "trend": "down"
         }
       ]
@@ -172,20 +172,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 77.22,
+          "value": 76.75,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 141.82,
+          "value": 141.65,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 99.76,
-          "trend": "up"
+          "value": 98.12,
+          "trend": "down"
         },
         {
           "name": "errors",
@@ -196,8 +196,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 96.23,
-          "trend": "down"
+          "value": 99.23,
+          "trend": "up"
         }
       ]
     },
@@ -211,32 +211,32 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 38.43,
+          "value": 38.63,
           "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 109.79,
+          "value": 107.15,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 100.0,
-          "trend": "up"
+          "value": 99.76,
+          "trend": "down"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 5,
-          "trend": "up"
+          "trend": "down"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 95.61,
-          "trend": "down"
+          "value": 96.46,
+          "trend": "up"
         }
       ]
     },
@@ -250,31 +250,31 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 40.11,
+          "value": 40.34,
           "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 516.46,
-          "trend": "down"
+          "value": 520.48,
+          "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 89.26,
-          "trend": "down"
+          "value": 87.72,
+          "trend": "up"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 5,
-          "trend": "up"
+          "trend": "down"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 88.96,
+          "value": 89.72,
           "trend": "up"
         }
       ]
@@ -289,19 +289,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 69.37,
-          "trend": "up"
+          "value": 69.19,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 411.8,
-          "trend": "up"
+          "value": 412.86,
+          "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 86.39,
+          "value": 86.71,
           "trend": "down"
         },
         {
@@ -313,7 +313,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 96.46,
+          "value": 96.36,
           "trend": "up"
         }
       ]
@@ -328,32 +328,32 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 69.25,
-          "trend": "up"
+          "value": 69.67,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 237.88,
+          "value": 235.85,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 97.83,
+          "value": 98.37,
           "trend": "down"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 3,
-          "trend": "down"
+          "trend": "up"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 95.91,
-          "trend": "down"
+          "value": 97.42,
+          "trend": "up"
         }
       ]
     },
@@ -367,19 +367,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 93.44,
+          "value": 91.27,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 355.66,
-          "trend": "down"
+          "value": 362.43,
+          "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 97.26,
+          "value": 97.14,
           "trend": "down"
         },
         {
@@ -406,13 +406,13 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 103.08,
-          "trend": "up"
+          "value": 99.95,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 149.06,
+          "value": 144.07,
           "trend": "down"
         },
         {
@@ -425,12 +425,12 @@
           "name": "errors",
           "unit": "count",
           "value": 4,
-          "trend": "down"
+          "trend": "up"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 91.45,
+          "value": 92.64,
           "trend": "up"
         }
       ]
@@ -445,19 +445,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 26.1,
-          "trend": "down"
+          "value": 26.64,
+          "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 46.5,
+          "value": 45.75,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 92.93,
+          "value": 90.47,
           "trend": "down"
         },
         {
@@ -469,8 +469,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 97.21,
-          "trend": "up"
+          "value": 95.88,
+          "trend": "down"
         }
       ]
     },
@@ -484,20 +484,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 8.96,
+          "value": 8.99,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 237.66,
+          "value": 233.22,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 77.84,
-          "trend": "down"
+          "value": 78.07,
+          "trend": "up"
         },
         {
           "name": "errors",
@@ -508,7 +508,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 86.37,
+          "value": 88.05,
           "trend": "up"
         }
       ]
@@ -523,20 +523,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 79.54,
-          "trend": "down"
+          "value": 78.67,
+          "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 383.74,
-          "trend": "up"
+          "value": 388.16,
+          "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 90.2,
-          "trend": "down"
+          "value": 90.74,
+          "trend": "up"
         },
         {
           "name": "errors",
@@ -547,7 +547,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 83.3,
+          "value": 84.2,
           "trend": "up"
         }
       ]
@@ -562,20 +562,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 64.03,
+          "value": 65.71,
           "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 532.63,
+          "value": 545.23,
           "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 85.88,
-          "trend": "up"
+          "value": 87.34,
+          "trend": "down"
         },
         {
           "name": "errors",
@@ -586,8 +586,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 95.63,
-          "trend": "up"
+          "value": 93.78,
+          "trend": "down"
         }
       ]
     },
@@ -601,20 +601,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 43.81,
+          "value": 43.49,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 208.02,
+          "value": 207.04,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 98.75,
-          "trend": "down"
+          "value": 100.0,
+          "trend": "up"
         },
         {
           "name": "errors",
@@ -625,8 +625,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 89.08,
-          "trend": "up"
+          "value": 89.62,
+          "trend": "down"
         }
       ]
     },
@@ -640,31 +640,31 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 83.61,
+          "value": 83.62,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 71.78,
+          "value": 70.21,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 78.66,
+          "value": 78.77,
           "trend": "down"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 2,
-          "trend": "down"
+          "trend": "up"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 84.61,
+          "value": 84.74,
           "trend": "down"
         }
       ]
@@ -679,20 +679,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 96.44,
-          "trend": "up"
+          "value": 95.83,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 117.48,
-          "trend": "up"
+          "value": 114.14,
+          "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 92.65,
-          "trend": "down"
+          "value": 92.44,
+          "trend": "up"
         },
         {
           "name": "errors",
@@ -703,7 +703,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 92.82,
+          "value": 94.77,
           "trend": "up"
         }
       ]
@@ -718,20 +718,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 44.16,
-          "trend": "down"
+          "value": 43.93,
+          "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 400.68,
+          "value": 397.9,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 88.93,
-          "trend": "up"
+          "value": 89.03,
+          "trend": "down"
         },
         {
           "name": "errors",
@@ -742,8 +742,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 100.0,
-          "trend": "up"
+          "value": 99.64,
+          "trend": "down"
         }
       ]
     },
@@ -757,31 +757,31 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 24.43,
-          "trend": "up"
+          "value": 23.62,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 187.82,
+          "value": 188.86,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 93.35,
+          "value": 90.61,
           "trend": "down"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 5,
-          "trend": "up"
+          "trend": "down"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 91.46,
+          "value": 90.48,
           "trend": "down"
         }
       ]
@@ -796,19 +796,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 28.15,
+          "value": 28.21,
           "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 386.41,
+          "value": 383.12,
           "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 98.72,
+          "value": 97.53,
           "trend": "down"
         },
         {
@@ -820,7 +820,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 86.18,
+          "value": 84.07,
           "trend": "down"
         }
       ]
@@ -835,19 +835,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 46.93,
-          "trend": "up"
+          "value": 46.0,
+          "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 230.79,
-          "trend": "up"
+          "value": 231.81,
+          "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 79.26,
+          "value": 81.2,
           "trend": "up"
         },
         {
@@ -859,7 +859,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 83.84,
+          "value": 82.45,
           "trend": "down"
         }
       ]
@@ -874,32 +874,32 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 74.05,
-          "trend": "down"
+          "value": 76.59,
+          "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 492.83,
-          "trend": "up"
+          "value": 487.17,
+          "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 94.21,
-          "trend": "down"
+          "value": 96.89,
+          "trend": "up"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 2,
-          "trend": "up"
+          "trend": "down"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 99.02,
-          "trend": "down"
+          "value": 100.0,
+          "trend": "up"
         }
       ]
     },
@@ -913,20 +913,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 78.74,
+          "value": 78.24,
           "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 176.81,
-          "trend": "down"
+          "value": 176.86,
+          "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 89.11,
-          "trend": "down"
+          "value": 90.15,
+          "trend": "up"
         },
         {
           "name": "errors",
@@ -937,7 +937,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 99.21,
+          "value": 100.0,
           "trend": "up"
         }
       ]
@@ -952,31 +952,31 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 83.4,
+          "value": 84.13,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 138.92,
+          "value": 138.44,
           "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 97.84,
-          "trend": "up"
+          "value": 96.49,
+          "trend": "down"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 4,
-          "trend": "down"
+          "trend": "up"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 96.91,
+          "value": 95.91,
           "trend": "down"
         }
       ]
@@ -991,32 +991,32 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 46.53,
+          "value": 46.28,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 293.89,
-          "trend": "down"
+          "value": 294.34,
+          "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 81.91,
+          "value": 83.5,
           "trend": "up"
         },
         {
           "name": "errors",
           "unit": "count",
           "value": 1,
-          "trend": "up"
+          "trend": "down"
         },
         {
           "name": "uptime",
           "unit": "%",
-          "value": 98.77,
-          "trend": "down"
+          "value": 98.42,
+          "trend": "up"
         }
       ]
     },
@@ -1030,19 +1030,19 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 36.22,
-          "trend": "down"
+          "value": 37.0,
+          "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 78.72,
+          "value": 78.77,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 86.06,
+          "value": 86.65,
           "trend": "down"
         },
         {
@@ -1054,7 +1054,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 98.75,
+          "value": 98.22,
           "trend": "down"
         }
       ]
@@ -1069,20 +1069,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 92.27,
+          "value": 91.63,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 368.42,
-          "trend": "down"
+          "value": 369.97,
+          "trend": "up"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 83.44,
-          "trend": "down"
+          "value": 84.62,
+          "trend": "up"
         },
         {
           "name": "errors",
@@ -1093,7 +1093,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 85.56,
+          "value": 85.99,
           "trend": "down"
         }
       ]
@@ -1108,13 +1108,13 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 62.07,
+          "value": 61.0,
           "trend": "down"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 397.11,
+          "value": 388.48,
           "trend": "down"
         },
         {
@@ -1132,7 +1132,7 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 81.35,
+          "value": 79.91,
           "trend": "down"
         }
       ]
@@ -1147,20 +1147,20 @@
         {
           "name": "throughput",
           "unit": "tasks/hour",
-          "value": 33.4,
+          "value": 33.63,
           "trend": "up"
         },
         {
           "name": "latency",
           "unit": "ms",
-          "value": 426.06,
+          "value": 418.0,
           "trend": "down"
         },
         {
           "name": "quality",
           "unit": "%",
-          "value": 92.26,
-          "trend": "down"
+          "value": 92.35,
+          "trend": "up"
         },
         {
           "name": "errors",
@@ -1171,8 +1171,8 @@
         {
           "name": "uptime",
           "unit": "%",
-          "value": 100.0,
-          "trend": "up"
+          "value": 99.37,
+          "trend": "down"
         }
       ]
     }

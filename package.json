@@ -14,7 +14,7 @@
   "scripts": {
     "prepare": "node scripts/setup-hooks.mjs || true",
     "dev": "next dev",
-    "build": "cross-env NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--max-old-space-size=1536 tsx scripts/validate-env.ts 2>/dev/null || true && next build",
+    "build": "node scripts/build.mjs",
     "dev:vinext": "vite dev --config vite.config.mjs",
     "build:vinext": "vite build --config vite.config.mjs",
     "deploy:cloudflare": "vinext-cloudflare deploy",
@@ -55,6 +55,7 @@
     "@upstash/redis": "^1.41.0",
     "cheerio": "^1.2.0",
     "commander": "^15.1.0",
+    "core-js": "3.50.0",
     "exceljs": "4.4.0",
     "framer-motion": "^14.14.0",
     "glob": "14.0.6",
