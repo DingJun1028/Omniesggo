@@ -13,6 +13,13 @@
 #
 # If the secret is absent the job skips gracefully so the Green Gate
 # aggregate is not blocked by credential logistics.
+#
+# PR-not-computed (poller exit 3): Automatic Analysis creates no PR analysis
+# for this project (project_status?pullRequest= 404s for the whole poll
+# window; observed PR #409/#410, 2026-12-13). That is inconclusive, not a
+# gate failure, so exit 3 is downgraded here to a warning. A computed ERROR
+# (exit 1) still fails the job, and a not-computed main branch (exit 2)
+# still hard-fails.
 
 name: SonarCloud Quality Gate
 
@@ -62,6 +69,14 @@ jobs:
           rc=$?
           echo "gate_exit_code=$rc"
           cat gate-output.txt
+          if [ "$rc" -eq 3 ]; then
+            echo "::warning title=sonar-gate-not-computed::PR analysis not computed by SonarCloud (404 through the full poll window); inconclusive, downgraded to warning. The main-branch gate on push remains authoritative."
+            {
+              echo "## SonarCloud quality gate: PR analysis not computed (inconclusive)"
+              echo "The poller timed out with no PR analysis (exit 3) — NOT a passed gate and NOT a failed gate. Automatic Analysis produced no analysis for this PR (observed PR #409/#410). The main-branch gate poll on push remains authoritative."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # 失敗條件寫入 annotation 與 step summary —— 匿名可見，
           # 免登入讀日誌（失敗由證據診斷，呼應本檔開頭註解之設計目的）。
           if [ "$rc" -ne 0 ]; then

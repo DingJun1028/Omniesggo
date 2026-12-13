@@ -35,7 +35,18 @@
  *     [--pull-request 123 | --branch main] \
  *     [--timeout 600] [--interval 20] [--settle 120] [--stability 60] [--verbose]
  *
- * Exit codes: 0 = gate PASSED, 1 = gate FAILED, 2 = timeout / API error.
+ * Exit codes: 0 = gate PASSED, 1 = gate FAILED, 2 = timeout / API error,
+ * 3 = NOT COMPUTED for a pull request (inconclusive, see below).
+ *
+ * PR-not-computed semantics (exit 3): Automatic Analysis for this project
+ * produces branch (main) analyses but no PR analyses — observed on PR #409
+ * and PR #410 (2026-12-13), where qualitygates/project_status?pullRequest=N
+ * returned 404 for the entire 600s poll window, so the job burned its full
+ * timeout and failed on infrastructure absence rather than code quality.
+ * "Never computed" is therefore distinct from "computed and FAILED": for a
+ * PR context this script exits 3 and the workflow downgrades it to a
+ * warning (the main-branch gate poll on push stays authoritative and still
+ * hard-fails). For a branch context, not-computed remains exit 2.
  */
 
 import { pathToFileURL } from "node:url";
@@ -233,6 +244,21 @@ export async function pollGate(args, token, pollOnceImpl = pollOnce) {
   return lastStatus;
 }
 
+/**
+ * Map a poll result to the gate outcome. Pure (unit-testable without network).
+ * "Not computed" (null / UNKNOWN after the full poll window) is split by
+ * context: PR -> exit 3 (inconclusive warning; Automatic Analysis creates no
+ * PR analysis for this project), branch -> exit 2 (hard error, unchanged).
+ */
+export function decideGateOutcome(args, lastStatus) {
+  const status = lastStatus?.status ?? null;
+  if (status === "ERROR") return { action: "fail", exitCode: 1, status };
+  if (status === "OK" || status === "WARN") return { action: "pass", exitCode: 0, status };
+  return args.pullRequest != null
+    ? { action: "not-computed-pr", exitCode: 3, status }
+    : { action: "not-computed-branch", exitCode: 2, status };
+}
+
 async function printIssues(args, token, status, where) {
   let issues = [];
   try {
@@ -267,7 +293,13 @@ async function main() {
   // 2. Poll the gate until the Automatic Analysis has finished computing it,
   //    trusting only verdicts that survived both stale-verdict guards.
   const lastStatus = await pollGate(args, token);
-  if (!lastStatus || lastStatus.status === "UNKNOWN") {
+  const outcome = decideGateOutcome(args, lastStatus);
+  if (outcome.action === "not-computed-pr") {
+    console.log(`Quality gate NOT COMPUTED for ${where} within ${args.timeout}s (SonarCloud returned no PR analysis for the whole poll window).`);
+    console.log("Inconclusive, not a gate failure (exit 3): Automatic Analysis produces no PR analysis for this project (observed PR #409/#410, 2026-12-13). The workflow downgrades this to a warning; the main-branch gate poll on push remains authoritative. If PR analyses are expected, check the SonarCloud project PR-analysis settings and project key.");
+    process.exit(outcome.exitCode);
+  }
+  if (outcome.action === "not-computed-branch") {
     fail(`quality gate not computed within ${args.timeout}s for ${where}.`);
   }
 
