@@ -16,7 +16,7 @@
 
 import { readFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
-import { pollGate } from "../scripts/sonar-quality-gate.mjs";
+import { pollGate, decideGateOutcome } from "../scripts/sonar-quality-gate.mjs";
 
 const scriptSource = readFileSync(
   new URL("../scripts/sonar-quality-gate.mjs", import.meta.url),
@@ -54,6 +54,7 @@ async function runScenario(timeline, args) {
         if (clock >= from) verdict = value;
       }
       if (verdict === null) return null;
+      if (typeof verdict === "object") return verdict;
       return { status: verdict, conditions: [] };
     };
     const result = await pollGate(args, "stub-token", pollOnceStub);
@@ -141,6 +142,74 @@ await t("script keeps the --stability guard flag and its budget check", async ()
     scriptSource.includes("args.settle + args.stability"),
     "poll budget validation missing",
   );
+});
+
+// --- Not-computed outcome split (PR #409/#410 evidence, 2026-12-13) ---
+// Automatic Analysis creates no PR analysis for this project, so the poller
+// sees 404/null for the whole window. That must be inconclusive (exit 3,
+// workflow downgrades to warning), never confused with a computed ERROR.
+const prArgs = { ...baseArgs, pullRequest: 410, branch: null };
+const branchArgs = { ...baseArgs, pullRequest: null, branch: "main" };
+
+await t("PR context + confirmed 404 -> not-computed-pr exit 3", async () => {
+  const o = decideGateOutcome(prArgs, { status: null, notComputed404: true });
+  assert.equal(o.action, "not-computed-pr");
+  assert.equal(o.exitCode, 3);
+});
+
+await t("PR context + exhausted API error -> api-error exit 2 (never downgraded)", async () => {
+  const o = decideGateOutcome(prArgs, { status: null, apiError: "SonarCloud API 500" });
+  assert.equal(o.action, "api-error");
+  assert.equal(o.exitCode, 2);
+});
+
+await t("PR context + verdict-less unknown origin (null) -> api-error exit 2 (fail-closed)", async () => {
+  const o = decideGateOutcome(prArgs, null);
+  assert.equal(o.action, "api-error");
+  assert.equal(o.exitCode, 2);
+});
+
+await t("PR context + UNKNOWN only -> not-computed-pr exit 3", async () => {
+  const o = decideGateOutcome(prArgs, { status: "UNKNOWN" });
+  assert.equal(o.action, "not-computed-pr");
+  assert.equal(o.exitCode, 3);
+});
+
+await t("branch context + never computed -> not-computed-branch exit 2 (still hard error)", async () => {
+  const o = decideGateOutcome(branchArgs, null);
+  assert.equal(o.action, "not-computed-branch");
+  assert.equal(o.exitCode, 2);
+});
+
+await t("computed ERROR fails in both contexts (exit 1)", async () => {
+  assert.equal(decideGateOutcome(prArgs, { status: "ERROR" }).action, "fail");
+  assert.equal(decideGateOutcome(prArgs, { status: "ERROR" }).exitCode, 1);
+  assert.equal(decideGateOutcome(branchArgs, { status: "ERROR" }).action, "fail");
+});
+
+await t("computed OK/WARN passes in both contexts (exit 0)", async () => {
+  for (const s of ["OK", "WARN"]) {
+    assert.equal(decideGateOutcome(prArgs, { status: s }).action, "pass");
+    assert.equal(decideGateOutcome(branchArgs, { status: s }).exitCode, 0);
+  }
+});
+
+await t("pollGate with 404 for the whole window feeds not-computed-pr exit 3", async () => {
+  const { result } = await runScenario([[0, { status: null, notComputed404: true }]], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
+  assert.equal(decideGateOutcome(prArgs, result).action, "not-computed-pr");
+  assert.equal(decideGateOutcome(prArgs, result).exitCode, 3);
+});
+
+await t("pollGate with API errors for the whole window feeds api-error exit 2", async () => {
+  const { result } = await runScenario([[0, { status: null, apiError: "SonarCloud API 403" }]], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
+  assert.equal(decideGateOutcome(prArgs, result).action, "api-error");
+  assert.equal(decideGateOutcome(prArgs, result).exitCode, 2);
+});
+
+await t("API errors that recover into a computed OK still pass", async () => {
+  const { result } = await runScenario([[0, { status: null, apiError: "SonarCloud API 500" }], [200000, "OK"]], { ...baseArgs, pullRequest: 410, branch: null });
+  assert.equal(result?.status, "OK");
+  assert.equal(decideGateOutcome(prArgs, result).action, "pass");
 });
 
 console.log(failed === 0 ? "\n" + passed + " passed" : "\n" + passed + " passed, " + failed + " FAILED");
