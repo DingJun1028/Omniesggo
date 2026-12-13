@@ -4,8 +4,9 @@ version = "0.1.0"
 description = "ESG-GO OA-Team 30 萬能代理小隊 — CrewAI 實作 (對應 soul.md)"
 requires-python = ">=3.11.5,<3.14"
 dependencies = [
-    "crewai[litellm]==1.15.33",
-    "crewai-tools==1.15.33",
+    "crewai==1.15.52",
+    "crewai-tools==1.15.52",
+    "litellm>=1.105.4",
 ]
 
 [tool.crewai]
@@ -16,3 +17,5 @@ project_id = "2330330d-b354-48f7-ac9e-153fdb92d638"
 
 [tool.uv]
 constraint-dependencies = ["pillow>=13.0.0", "filelock>=4.2.1", "uv>=0.13.4"]
+
+
