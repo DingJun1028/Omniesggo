@@ -49,7 +49,7 @@
 - [x] Hermes cache/tools 舊版清理
 - [ ] Explorer 右鍵 WIN 三支影片「Free up space」收回本機 7.36GB
 - [ ] 確認 Friday AI 重啟後無錯誤對話框
-- [ ] `esggo-pr8`、`wt-fix-aistation-body` 去留（patch 已備份至 iCloudDrive）
+- [x] `esggo-pr8`、`wt-fix-aistation-body` 已移除（patch 已備份至 iCloudDrive，排除 `.env`）
 
 ## 更新（2026-12-13 續）
 
@@ -75,3 +75,11 @@
 - pnpm 硬連結：`fsutil hardlink list`
 - iCloud 上傳：iCloudPhotos `client.db` 的 `server_items`（filename + orig_size）— 佔位檔本身**不是**上傳完成證明
 - OneDrive 雲端存在：OneDrive 網頁搜尋結果（`Pictures/相機相簿` 路徑）
+
+## 補充（2026-12-13 收尾）
+
+- Dirty worktrees 已刪：`esggo-pr8` 與 `wt-fix-aistation-body` 的未提交差異先以二進位正確的 patch 保存（排除 `apps/universal-translator/.env` 機密、逆向 `apply --check` 通過）至 `iCloudDrive\Cleanup-Patches\`，再經 `git worktree remove --force` 移除；分支與 commit 保留於共用 repo。
+- 第二次 `pnpm store prune`：Removed 26,393 files（1.31 GB）、198 packages。
+- `git worktree list`（esggo）僅剩：主 clone、`.worktrees/t_34bbb3ce`、`esggo-main`、`esggo-wt-ftgsync`。
+- WIN 影片 OneDrive 收回調查：`attrib +U -P` 與 `CfSetPinState`（`cldapi.dll`）皆成功，但 `CfDehydratePlaceholder` 回 362「雲端檔案提供者未執行」/ 376「不是雲端檔案」；註冊表 `HKCU\Software\Microsoft\OneDrive\Accounts` 無帳號子鍵，判定桌面版 OneDrive 已登出、sync root 未連線。登入桌面版後即可用 Explorer「Free up space」或 `CfDehydratePlaceholder` 收回本機 7.36GB（登入前先勿啟動同步刪除，試點檔案已放回原路徑，登入安全）。
+- 磁碟：Free 約 155.9GB（總 475.14GB）。
