@@ -1,5 +1,13 @@
 # SonarCloud Quality Gate check (companion to Automatic Analysis).
 #
+# ⚠ EOL 公告 (2026-12-14)：使用者已取消 SonarCloud 使用。本 workflow 已停用：
+# 觸發條件縮減為僅 workflow_dispatch，不再於 PR/main push 時執行、不再產出
+# gate 訊號。全體代理不得再以 SonarCloud 分析/裁定作為品質依據。poller
+# 腳本 (scripts/sonar-quality-gate.mjs) 與其測試完整保留備未來重啟；僅在
+# SonarCloud 重新訂閱且 Automatic Analysis 經實證恢復產出後，才可還原
+# 下方 pull_request/push 觸發條件。
+#
+#
 # The repository uses SonarCloud Automatic Analysis (GitHub App). This job
 # does NOT re-analyze; it authenticates with SONAR_TOKEN, polls the quality
 # gate for the PR (or main), and prints the failing conditions and issue
@@ -18,16 +26,14 @@
 # for this project (project_status?pullRequest= 404s for the whole poll
 # window; observed PR #409/#410, 2026-12-13). That is inconclusive, not a
 # gate failure, so exit 3 is downgraded here to a warning. A computed ERROR
-# (exit 1) still fails the job, and a not-computed main branch (exit 2)
-# still hard-fails.
+# (exit 1) still fails the job; not-computed analyses in either context
+# (PR 404 / branch NONE, PR #413) are inconclusive exit 3 warnings. (All
+# moot while EOL-disabled above.)
 
 name: SonarCloud Quality Gate
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-  push:
-    branches: [main]
+  workflow_dispatch: # EOL 2026-12-14: manual only. Restore pull_request/push triggers to re-enable.
 
 concurrency:
   group: sonar-gate-${{ github.ref }}
