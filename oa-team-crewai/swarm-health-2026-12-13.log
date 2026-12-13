@@ -1,0 +1,27 @@
+[swarm-health] OA-Team 30 蜂群健康檢查 — 2026-12-13 22:00 (Asia/Taipei)
+執行: Hermes cron（autonomous）/ 檢查對象: C:\Project\esggo\oa-team-crewai / HEAD 86e9d1304 (feat/junaikey-backend-flag)
+
+[1] Hermes proxy port 8645 — ❌ DOWN
+- netstat: 監聽僅 PID 37696 = 0.0.0.0:8644 / 127.0.0.1:8642 / [::]:8644；無 8645
+- curl -m 3 http://127.0.0.1:8645/ -> HTTP 000 (exit 7, connection refused)
+- PID 37696 = hermes_cli.main --profile default gateway run --quiet（gateway_state: running）
+- 結論: gateway 程序存活但監聽埠為 8642/8644，8645 未開（非 Hermes 死亡）
+
+[2] crew.jsonc structure — ✅ PASS
+- 剔除註解/行尾逗號後 JSON 解析: name=oa_team_30_swarm
+- agents=30 (sage_01-06 / rune_07-12 / wing_13-18 / forge_19-24 / verify_25-30, 各6)
+- tasks=5 (extract_essence / forge_contract / dispatch_swarm / entropy_forge / verify_5t)
+- process=sequential, verbose=true; task.agent 缺失 0 項
+
+[3] Runtime assembly (main.py --check) — ❌ BLOCKED
+- EXIT=1: ImportError: cannot import name 'load_crew' from 'crewai.project' (main.py line 25)
+- installed crewai 1.6.1 (.venv); pyproject.toml + uv.lock pin crewai[litellm]==1.15.33
+- litellm not installed; .venv_crew interpreter -> missing hermes tools python-3.14.7
+- /c/Project/esggo/.venv has no crewai
+- 結論: 定義完整但載入 API 缺失 -> 蜂群無法組裝/派發（與 8645 阻塞獨立）
+
+5T: Traceable=路徑/commit 86e9d1304可回溯; Trackable=項目1-3逐項記錄; Tangible=真實JSON解析與--check執行; Transparent=輸出直接採自工具; Trustworthy=netstat/套件查證，未改動運行中服務
+
+STATUS: DEGRADED — 定義層 PASS / 運行層 BLOCKED（8645 DOWN + crew 1.6.1 載入失敗）
+REMEDY: 對齊 uv.lock 至 crewai 1.15.33+litellm（或改 main.py 至 1.6.1 API）；啟動 8645 broker；修復 .venv_crew interpreter；重跑
+標籤: [swarm-health] 送達: origin（cron 自動投遞）
