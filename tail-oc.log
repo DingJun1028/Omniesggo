@@ -1,7 +1,0 @@
-
- ⛅️ wrangler 4.171.0
-────────────────────
-Successfully created tail, expires at 2026-12-13T14:11:04Z
-Connected to esggo-web, waiting for logs...
-GET https://web.esggo.co/omni-center - Ok @ 2026/12/13 下午4:11:20
-  (error) [vinext] Server render error: TypeError: Cannot read properties of undefined (reading 'bind')
