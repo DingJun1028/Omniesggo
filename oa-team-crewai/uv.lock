@@ -1826,8 +1826,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "crewai", extras = ["litellm"], specifier = "==1.15.33" },
-    { name = "crewai-tools", specifier = "==1.15.33" },
+    { name = "crewai", extras = ["litellm"], specifier = ">=1.15.33,<2" },
+    { name = "crewai-tools", specifier = ">=1.15.33,<2" },
 ]
 
 [[package]]
