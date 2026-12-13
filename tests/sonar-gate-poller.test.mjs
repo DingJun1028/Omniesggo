@@ -151,9 +151,9 @@ await t("script keeps the --stability guard flag and its budget check", async ()
 const prArgs = { ...baseArgs, pullRequest: 410, branch: null };
 const branchArgs = { ...baseArgs, pullRequest: null, branch: "main" };
 
-await t("PR context + confirmed 404 -> not-computed-pr exit 3", async () => {
+await t("PR context + confirmed 404 -> not-computed exit 3", async () => {
   const o = decideGateOutcome(prArgs, { status: null, notComputed404: true });
-  assert.equal(o.action, "not-computed-pr");
+  assert.equal(o.action, "not-computed");
   assert.equal(o.exitCode, 3);
 });
 
@@ -169,16 +169,34 @@ await t("PR context + verdict-less unknown origin (null) -> api-error exit 2 (fa
   assert.equal(o.exitCode, 2);
 });
 
-await t("PR context + UNKNOWN only -> not-computed-pr exit 3", async () => {
+await t("PR context + UNKNOWN only -> not-computed exit 3", async () => {
   const o = decideGateOutcome(prArgs, { status: "UNKNOWN" });
-  assert.equal(o.action, "not-computed-pr");
+  assert.equal(o.action, "not-computed");
   assert.equal(o.exitCode, 3);
 });
 
-await t("branch context + never computed -> not-computed-branch exit 2 (still hard error)", async () => {
+await t("branch context + verdict-less unknown origin (null) -> api-error exit 2 (fail-closed)", async () => {
   const o = decideGateOutcome(branchArgs, null);
-  assert.equal(o.action, "not-computed-branch");
+  assert.equal(o.action, "api-error");
   assert.equal(o.exitCode, 2);
+});
+
+await t("branch context + NONE verdict -> not-computed exit 3 (inconclusive, observed since d5328a7)", async () => {
+  const o = decideGateOutcome(branchArgs, { status: "NONE" });
+  assert.equal(o.action, "not-computed");
+  assert.equal(o.exitCode, 3);
+});
+
+await t("branch context + confirmed 404 -> not-computed exit 3", async () => {
+  const o = decideGateOutcome(branchArgs, { status: null, notComputed404: true });
+  assert.equal(o.action, "not-computed");
+  assert.equal(o.exitCode, 3);
+});
+
+await t("PR context + NONE verdict -> not-computed exit 3", async () => {
+  const o = decideGateOutcome(prArgs, { status: "NONE" });
+  assert.equal(o.action, "not-computed");
+  assert.equal(o.exitCode, 3);
 });
 
 await t("computed ERROR fails in both contexts (exit 1)", async () => {
@@ -194,9 +212,9 @@ await t("computed OK/WARN passes in both contexts (exit 0)", async () => {
   }
 });
 
-await t("pollGate with 404 for the whole window feeds not-computed-pr exit 3", async () => {
+await t("pollGate with 404 for the whole window feeds not-computed exit 3", async () => {
   const { result } = await runScenario([[0, { status: null, notComputed404: true }]], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
-  assert.equal(decideGateOutcome(prArgs, result).action, "not-computed-pr");
+  assert.equal(decideGateOutcome(prArgs, result).action, "not-computed");
   assert.equal(decideGateOutcome(prArgs, result).exitCode, 3);
 });
 
@@ -210,6 +228,33 @@ await t("API errors that recover into a computed OK still pass", async () => {
   const { result } = await runScenario([[0, { status: null, apiError: "SonarCloud API 500" }], [200000, "OK"]], { ...baseArgs, pullRequest: 410, branch: null });
   assert.equal(result?.status, "OK");
   assert.equal(decideGateOutcome(prArgs, result).action, "pass");
+});
+
+await t("pollGate with NONE for the whole window polls to timeout, then not-computed exit 3", async () => {
+  const { result, elapsed } = await runScenario([[0, "NONE"]], { ...baseArgs, pullRequest: null, branch: "main", timeout: 300 });
+  assert.equal(result?.status, "NONE");
+  assert.ok(elapsed >= 300, "clock stopped at " + elapsed + "s before timeout (NONE must not be accepted as a known verdict)");
+  assert.equal(decideGateOutcome(branchArgs, result).action, "not-computed");
+  assert.equal(decideGateOutcome(branchArgs, result).exitCode, 3);
+});
+
+await t("NONE then persistent API errors stays api-error exit 2 (later error not masked)", async () => {
+  const { result } = await runScenario([[0, "NONE"], [100000, { status: null, apiError: "SonarCloud API 500" }]], { ...baseArgs, pullRequest: null, branch: "main", timeout: 300 });
+  assert.equal(decideGateOutcome(branchArgs, result).action, "api-error");
+  assert.equal(decideGateOutcome(branchArgs, result).exitCode, 2);
+});
+
+await t("UNKNOWN then persistent API errors stays api-error exit 2 (same class)", async () => {
+  const { result } = await runScenario([[0, "UNKNOWN"], [100000, { status: null, apiError: "SonarCloud API 403" }]], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
+  assert.equal(decideGateOutcome(prArgs, result).action, "api-error");
+  assert.equal(decideGateOutcome(prArgs, result).exitCode, 2);
+});
+
+await t("API errors recovering into NONE feeds not-computed exit 3", async () => {
+  const { result } = await runScenario([[0, { status: null, apiError: "SonarCloud API 500" }], [100000, "NONE"]], { ...baseArgs, pullRequest: null, branch: "main", timeout: 300 });
+  assert.equal(result?.status, "NONE");
+  assert.equal(decideGateOutcome(branchArgs, result).action, "not-computed");
+  assert.equal(decideGateOutcome(branchArgs, result).exitCode, 3);
 });
 
 console.log(failed === 0 ? "\n" + passed + " passed" : "\n" + passed + " passed, " + failed + " FAILED");

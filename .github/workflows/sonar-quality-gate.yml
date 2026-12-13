@@ -70,10 +70,10 @@ jobs:
           echo "gate_exit_code=$rc"
           cat gate-output.txt
           if [ "$rc" -eq 3 ]; then
-            echo "::warning title=sonar-gate-not-computed::PR analysis not computed by SonarCloud (404 through the full poll window); inconclusive, downgraded to warning. The main-branch gate on push remains authoritative."
+            echo "::warning title=sonar-gate-not-computed::SonarCloud analysis not computed within the poll window (PR 404 / branch NONE); inconclusive, downgraded to warning. A computed ERROR still fails this job."
             {
-              echo "## SonarCloud quality gate: PR analysis not computed (inconclusive)"
-              echo "The poller timed out with no PR analysis (exit 3) — NOT a passed gate and NOT a failed gate. Automatic Analysis produced no analysis for this PR (observed PR #409/#410). The main-branch gate poll on push remains authoritative."
+              echo "## SonarCloud quality gate: analysis not computed (inconclusive)"
+              echo "The poller timed out with no computed verdict (exit 3) — NOT a passed gate and NOT a failed gate. Evidence: no PR analysis exists (404, PR #409/#410); branch verdict NONE since d5328a7 (2026-12-13). Check SonarCloud Automatic Analysis settings / plan quota / GitHub App authorization if analyses are expected."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
