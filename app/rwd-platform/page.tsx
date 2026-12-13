@@ -4,14 +4,14 @@ export const metadata = {
 };
 
 const CAPABILITIES = [
-  { code: 'A01', name: 'Omni-Center', desc: '全息智慧中樞、全天候自主代謝。' },
-  { code: 'A02', name: 'ESG Reports', desc: 'GRI/CSRD 報告、動態表單、Hash Lock 封印。' },
-  { code: 'A03', name: 'OmniParser', desc: 'PDF 批量解析、碳排提取、查驗通道。' },
-  { code: 'A04', name: 'Materiality', desc: '雙重重大性 2D 散佈圖、四象限。' },
-  { code: 'A05', name: 'Supply Chain', desc: 'Tier 1/2 圖譜、AI 盡調、風險預警。' },
-  { code: 'A06', name: 'Carbon Accounting', desc: 'Scope 1/2/3 盤查、MACC 矩陣。' },
-  { code: 'A07', name: 'Trust Anchor', desc: 'Evidence Vault、Merkle Tree、ZKP。' },
-  { code: 'A08', name: 'OmniMemory', desc: '動態長期記憶、夢境萃取、遺忘衰減。' },
+  { code: 'A01', name: 'Omni-Center', desc: '全息智慧中樞、全天候自主代謝。', href: '/omni-center' },
+  { code: 'A02', name: 'ESG Reports', desc: 'GRI/CSRD 報告、動態表單、Hash Lock 封印。', href: '/sustain-write' },
+  { code: 'A03', name: 'OmniParser', desc: 'PDF 批量解析、碳排提取、查驗通道。', href: '/parser' },
+  { code: 'A04', name: 'Materiality', desc: '雙重重大性 2D 散佈圖、四象限。', href: '/materiality' },
+  { code: 'A05', name: 'Supply Chain', desc: 'Tier 1/2 圖譜、AI 盡調、風險預警。', href: '/supply-chain' },
+  { code: 'A06', name: 'Carbon Accounting', desc: 'Scope 1/2/3 盤查、MACC 矩陣。', href: '/carbon' },
+  { code: 'A07', name: 'Trust Anchor', desc: 'Evidence Vault、Merkle Tree、ZKP。', href: '/trust' },
+  { code: 'A08', name: 'OmniMemory', desc: '動態長期記憶、夢境萃取、遺忘衰減。', href: '/omni-memory' },
 ];
 
 export default function RwdPlatformPage() {
@@ -49,7 +49,7 @@ export default function RwdPlatformPage() {
                   <h3 id={`cap-${c.code}`} className="font-black text-lg">{c.name}</h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-1">{c.desc}</p>
                 </div>
-                <a href={`/omni-center`} className="mt-4 inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 transition-colors px-3 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none">啟動工作台 ↗</a>
+                <a href={c.href} className="mt-4 inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 transition-colors px-3 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none">啟動工作台 ↗</a>
               </article>
             ))}
           </div>
