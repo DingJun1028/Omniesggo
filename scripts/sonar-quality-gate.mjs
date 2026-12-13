@@ -38,15 +38,24 @@
  * Exit codes: 0 = gate PASSED, 1 = gate FAILED, 2 = timeout / API error,
  * 3 = NOT COMPUTED for a pull request (inconclusive, see below).
  *
- * PR-not-computed semantics (exit 3): Automatic Analysis for this project
- * produces branch (main) analyses but no PR analyses — observed on PR #409
- * and PR #410 (2026-12-13), where qualitygates/project_status?pullRequest=N
- * returned 404 for the entire 600s poll window, so the job burned its full
- * timeout and failed on infrastructure absence rather than code quality.
- * "Never computed" is therefore distinct from "computed and FAILED": for a
- * PR context this script exits 3 and the workflow downgrades it to a
- * warning (the main-branch gate poll on push stays authoritative and still
- * hard-fails). For a branch context, not-computed remains exit 2.
+ * Not-computed semantics (exit 3): "never computed" is distinct from
+ * "computed and FAILED" in both contexts.
+ *   - PR context: Automatic Analysis produces no PR analyses for this
+ *     project — observed on PR #409 and PR #410 (2026-12-13), where
+ *     qualitygates/project_status?pullRequest=N returned 404 for the
+ *     entire 600s poll window.
+ *   - Branch context: from commit d5328a7 (2026-12-13) onward, main
+ *     analyses stopped being computed at all — the API returned verdict
+ *     NONE for two consecutive heads (d5328a7 and an empty-commit
+ *     retrigger 3376892), across three full 600s polls, after computing
+ *     normally up to 77229bf. That is a SonarCloud-side absence (settings,
+ *     quota, or app authorization), not code quality evidence.
+ * Either way the workflow downgrades exit 3 to a warning. A computed
+ * ERROR still exits 1 and blocks. Note: verdict NONE is NOT a known
+ * verdict — pollGate keeps polling until the deadline (a slow analysis
+ * can still land), and decideGateOutcome maps NONE to not-computed.
+ * (Pre-fix, NONE broke the poll early and main() exited 0 — a false
+ * green on uncomputed gates; this change closes that hole.)
  */
 
 import { pathToFileURL } from "node:url";
@@ -243,7 +252,10 @@ export async function pollGate(args, token, pollOnceImpl = pollOnce) {
       //    as soon as it has held steady for the stability window.
       const effectiveSince = Math.max(verdictSince, settleDeadline);
       const stableFor = now - effectiveSince;
-      const verdictKnown = value !== "UNKNOWN";
+      // NONE is not a known verdict (no gate computed yet): keep polling
+      // until the deadline so a slow analysis can still land, exactly like
+      // UNKNOWN. Accepting NONE here previously false-greened main().
+      const verdictKnown = value !== "UNKNOWN" && value !== "NONE";
       if (verdictKnown && settled && stableFor >= args.stability * 1000) break;
       logVerdictProgress(args, value, settled, stableFor, settleDeadline, now);
     }
@@ -259,27 +271,24 @@ export async function pollGate(args, token, pollOnceImpl = pollOnce) {
 
 /**
  * Map a poll result to the gate outcome. Pure (unit-testable without network).
- * "Not computed" (null / UNKNOWN after the full poll window) is split by
- * context: PR -> exit 3 (inconclusive warning; Automatic Analysis creates no
- * PR analysis for this project), branch -> exit 2 (hard error, unchanged).
+ * "Not computed" (confirmed 404, UNKNOWN, or NONE after the full poll
+ * window) is inconclusive in either context -> exit 3 warning. Exhausted
+ * API errors and verdict-less results of unknown origin stay exit 2.
  */
 export function decideGateOutcome(args, lastStatus) {
   const status = lastStatus?.status ?? null;
   if (status === "ERROR") return { action: "fail", exitCode: 1, status };
   if (status === "OK" || status === "WARN") return { action: "pass", exitCode: 0, status };
-  // Exhausted API errors (403/5xx/network) and verdict-less results of
-  // unknown origin stay blocking in both contexts; exit 3 is reserved for
-  // a confirmed not-computed PR analysis (404) or an UNKNOWN verdict.
+  // Exhausted API errors (403/5xx/network) stay blocking in both contexts.
   if (lastStatus?.apiError) return { action: "api-error", exitCode: 2, status };
-  if (args.pullRequest == null) {
-    return { action: "not-computed-branch", exitCode: 2, status };
-  }
-  if (!lastStatus?.notComputed404 && status !== "UNKNOWN") {
-    return { action: "api-error", exitCode: 2, status };
-  }
-  return args.pullRequest != null
-    ? { action: "not-computed-pr", exitCode: 3, status }
-    : { action: "not-computed-branch", exitCode: 2, status };
+  // Confirmed not-computed: a 404 (no analysis exists), an UNKNOWN verdict,
+  // or a NONE verdict (analysis slot exists but the gate was never computed
+  // — observed on main since d5328a7, 2026-12-13). Inconclusive in either
+  // context -> exit 3 warning. Anything else verdict-less is fail-closed.
+  const confirmedNotComputed =
+    lastStatus?.notComputed404 || status === "UNKNOWN" || status === "NONE";
+  if (!confirmedNotComputed) return { action: "api-error", exitCode: 2, status };
+  return { action: "not-computed", exitCode: 3, status };
 }
 
 async function printIssues(args, token, status, where) {
@@ -317,13 +326,13 @@ async function main() {
   //    trusting only verdicts that survived both stale-verdict guards.
   const lastStatus = await pollGate(args, token);
   const outcome = decideGateOutcome(args, lastStatus);
-  if (outcome.action === "not-computed-pr") {
-    console.log(`Quality gate NOT COMPUTED for ${where} within ${args.timeout}s (SonarCloud returned no PR analysis for the whole poll window).`);
-    console.log("Inconclusive, not a gate failure (exit 3): Automatic Analysis produces no PR analysis for this project (observed PR #409/#410, 2026-12-13). The workflow downgrades this to a warning; the main-branch gate poll on push remains authoritative. If PR analyses are expected, check the SonarCloud project PR-analysis settings and project key.");
+  if (outcome.action === "not-computed") {
+    const kind = args.pullRequest != null
+      ? "PR analysis (Automatic Analysis produces none for this project; observed PR #409/#410)"
+      : "branch analysis (verdict NONE since d5328a7, 2026-12-13; check SonarCloud Automatic Analysis settings, plan quota, and GitHub App authorization)";
+    console.log(`Quality gate NOT COMPUTED for ${where} within ${args.timeout}s (last status: ${outcome.status ?? "none"}; ${kind}).`);
+    console.log("Inconclusive, not a gate failure (exit 3): the workflow downgrades this to a warning. A computed ERROR still exits 1 and blocks.");
     process.exit(outcome.exitCode);
-  }
-  if (outcome.action === "not-computed-branch") {
-    fail(`quality gate not computed within ${args.timeout}s for ${where}.`);
   }
   if (outcome.action === "api-error") {
     fail(`quality gate could not be read within ${args.timeout}s for ${where}: ${lastStatus?.apiError ?? "no verdict and no confirmed 404"}.`);
