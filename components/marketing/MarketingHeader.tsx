@@ -76,7 +76,7 @@ export function MarketingHeader() {
                   登入
                 </Button>
               </Link>
-              <Link href="/app">
+              <Link href="/omni-center">
                 <Button variant="primary" size="md" className="group">
                   開始使用
                   <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
@@ -138,7 +138,7 @@ export function MarketingHeader() {
                     登入
                   </Button>
                 </Link>
-                <Link href="/app" onClick={() => setIsMenuOpen(false)}>
+                <Link href="/omni-center" onClick={() => setIsMenuOpen(false)}>
                   <Button variant="primary" size="md" className="w-full group">
                     開始使用
                     <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
