@@ -238,5 +238,24 @@ await t("pollGate with NONE for the whole window polls to timeout, then not-comp
   assert.equal(decideGateOutcome(branchArgs, result).exitCode, 3);
 });
 
+await t("NONE then persistent API errors stays api-error exit 2 (later error not masked)", async () => {
+  const { result } = await runScenario([[0, "NONE"], [100000, { status: null, apiError: "SonarCloud API 500" }]], { ...baseArgs, pullRequest: null, branch: "main", timeout: 300 });
+  assert.equal(decideGateOutcome(branchArgs, result).action, "api-error");
+  assert.equal(decideGateOutcome(branchArgs, result).exitCode, 2);
+});
+
+await t("UNKNOWN then persistent API errors stays api-error exit 2 (same class)", async () => {
+  const { result } = await runScenario([[0, "UNKNOWN"], [100000, { status: null, apiError: "SonarCloud API 403" }]], { ...baseArgs, pullRequest: 410, branch: null, timeout: 300 });
+  assert.equal(decideGateOutcome(prArgs, result).action, "api-error");
+  assert.equal(decideGateOutcome(prArgs, result).exitCode, 2);
+});
+
+await t("API errors recovering into NONE feeds not-computed exit 3", async () => {
+  const { result } = await runScenario([[0, { status: null, apiError: "SonarCloud API 500" }], [100000, "NONE"]], { ...baseArgs, pullRequest: null, branch: "main", timeout: 300 });
+  assert.equal(result?.status, "NONE");
+  assert.equal(decideGateOutcome(branchArgs, result).action, "not-computed");
+  assert.equal(decideGateOutcome(branchArgs, result).exitCode, 3);
+});
+
 console.log(failed === 0 ? "\n" + passed + " passed" : "\n" + passed + " passed, " + failed + " FAILED");
 process.exit(failed === 0 ? 0 : 1);

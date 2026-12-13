@@ -224,15 +224,22 @@ export async function pollGate(args, token, pollOnceImpl = pollOnce) {
   const settleDeadline = startedAt + args.settle * 1000;
   const overallDeadline = startedAt + args.timeout * 1000;
   let lastStatus = null;
-  let lastNonVerdict = null; // latest 404 / API-error marker, for outcome split
+  // Latest inconclusive observation (UNKNOWN / NONE verdict, confirmed 404,
+  // or API-error marker), tracked separately from computed verdicts so the
+  // deadline fallback follows the LAST observation: NONE followed by
+  // persistent API errors must stay blocking, not inherit the earlier NONE.
+  let lastInconclusive = null;
   let verdict = null;      // currently observed verdict value
   let verdictSince = null; // when this verdict value was first observed
   while (Date.now() < overallDeadline) {
     const t0 = Date.now();
     const projectStatus = await pollOnceImpl(args, token);
-    if (projectStatus && !projectStatus.status) lastNonVerdict = projectStatus;
+    if (projectStatus && !projectStatus.status) lastInconclusive = projectStatus;
     if (projectStatus?.status) {
       lastStatus = projectStatus;
+      if (projectStatus.status === "UNKNOWN" || projectStatus.status === "NONE") {
+        lastInconclusive = projectStatus;
+      }
       const value = projectStatus.status;
       if (value !== verdict) {
         logVerdictFlip(verdict, value);
@@ -262,11 +269,12 @@ export async function pollGate(args, token, pollOnceImpl = pollOnce) {
     const elapsed = Date.now() - t0;
     await new Promise((r) => setTimeout(r, Math.max(0, args.interval * 1000 - elapsed)));
   }
-  // A known verdict (OK/WARN/ERROR) always wins. With only UNKNOWN or no
-  // verdict, the LAST observation decides: exhausted API errors stay
-  // blocking, a final confirmed 404 is the not-computed case.
-  if (lastStatus && lastStatus.status !== "UNKNOWN") return lastStatus;
-  return lastNonVerdict ?? lastStatus;
+  // A computed verdict (OK/WARN/ERROR) always wins. Otherwise the LAST
+  // inconclusive observation decides: exhausted API errors stay blocking
+  // (exit 2) even after an earlier NONE/UNKNOWN, while recovering from an
+  // API error into NONE/UNKNOWN/a confirmed 404 is not-computed (exit 3).
+  if (lastStatus && !["UNKNOWN", "NONE"].includes(lastStatus.status)) return lastStatus;
+  return lastInconclusive ?? lastStatus;
 }
 
 /**
