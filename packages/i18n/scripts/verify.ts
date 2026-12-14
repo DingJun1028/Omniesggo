@@ -109,8 +109,6 @@ if (existsSync(proofPath)) {
   results.push({ name: 'T8 5T-PROOF.json per-file sha256 (audit)', pass: true, detail: proofDetail });
   console.log(`  ⊘ T8 5T-PROOF.json per-file sha256 (audit) ${proofDetail}`);
   // 跳過下面 check()
-  // eslint-disable-next-line no-unused-vars
-  var t8AuditSkipped = true;
 }
 if (existsSync(proofPath)) {
   check('T8 5T-PROOF.json per-file sha256', proofOk, proofDetail);

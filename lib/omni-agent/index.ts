@@ -46,7 +46,7 @@ export interface AgentDecision {
   readonly hashLock: string;
 }
 
-export interface OmniAgent {
+export interface OmniAgentContract {
   readonly id: string;
   readonly name: string;
   readonly version: string;
@@ -107,7 +107,7 @@ export const DEFAULT_CAPABILITIES: AgentCapability[] = [
 export function createOmniAgent(
   name: string = 'ESGGO 萬能代理',
   mode: AgentMode = 'autonomous'
-): OmniAgent {
+): OmniAgentContract {
   const id = `AGT-${Date.now()}-${randomBytes(4).toString('hex').toUpperCase()}`;
   const agentHash = createHash('sha256').update(JSON.stringify({ id, name, mode })).digest('hex');
 
@@ -141,7 +141,7 @@ export function createOmniAgent(
 // ═══════════════════════════════════════════════
 
 export function executeAssembly(
-  agent: OmniAgent,
+  agent: OmniAgentContract,
   task: AssemblyTask
 ): AssemblyResult {
   const startTime = Date.now();
@@ -223,7 +223,7 @@ export function recordDecision(
 // 6. 狀態報告
 // ═══════════════════════════════════════════════
 
-export function getAgentStatus(agent: OmniAgent): {
+export function getAgentStatus(agent: OmniAgentContract): {
   id: string;
   name: string;
   status: AgentStatus;

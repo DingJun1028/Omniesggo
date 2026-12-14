@@ -100,7 +100,7 @@ export class ServiceOrchestrator {
   /** 增量輸出: 僅回傳變更頁面 (LRU 快取命中優先) */
   async getPage(execId: string, page: number): Promise<PaginatedResult<unknown>> {
     const cached = this.cache.get(`${execId}:result`);
-    let results: unknown[] = cached ? (cached.results as unknown[]) : [];
+    const results: unknown[] = cached ? (cached.results as unknown[]) : [];
     if (!cached) {
       const rec = this.executions.get(execId);
       if (rec) this.logExecutionStream(execId, 'cache-miss');

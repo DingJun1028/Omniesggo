@@ -933,7 +933,7 @@ export async function createOmnipotentCore(
         originLink: 'https://github.com/DingJun1028/esggo',
       },
       genesis: 'SSAS-2026-10-16-v0.3.0',
-      evolutionLog: [];
+      evolutionLog: [],
     };
 
   await sealComponentCore(core);

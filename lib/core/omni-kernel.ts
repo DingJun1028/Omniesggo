@@ -37,7 +37,7 @@ export class OmniKernel implements IComponentCore {
   public C_Tag = {
     source_origin: '', // 真：數據起點
     trace_path: [] as string[], // 通：流轉路蹤
-    lifecycle_hooks: new Map<string, Function>(),
+    lifecycle_hooks: new Map<string, (...args: unknown[]) => unknown>(),
     evidence_vault: [] as any[] // 證據佐證庫
   };
 

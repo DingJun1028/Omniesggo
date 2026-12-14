@@ -27,8 +27,8 @@ export interface AuthToken {
 // ── Local Mode (no GCP) ────────────────────────────────────────
 
 let adminApp: { local: true } | null = null;
-let adminAuth: unknown = null;
-let adminDb: unknown = localAdminDb;
+const adminAuth: unknown = null;
+const adminDb: unknown = localAdminDb;
 
 /**
  * Get Admin App (lazy singleton). Local mode — no GCP connection.

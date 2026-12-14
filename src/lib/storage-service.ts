@@ -367,6 +367,7 @@ export async function getDailyReport(args: { where?: any }): Promise<DailyReport
     status: row.status,
     publishedAt: row.publishedAt?.toISOString() || null,
     editorNote: row.editorNote,
+    items: [],
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -397,6 +398,7 @@ export async function createDailyReport(args: { data: any }): Promise<DailyRepor
     status: row.status,
     publishedAt: row.publishedAt?.toISOString() || null,
     editorNote: row.editorNote,
+    items: [],
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -429,6 +431,7 @@ export async function updateDailyReport(args: { where: any; data: any }): Promis
     status: row.status,
     publishedAt: row.publishedAt?.toISOString() || null,
     editorNote: row.editorNote,
+    items: [],
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -438,7 +441,7 @@ export async function deleteDailyReportItems(args: { where: any }): Promise<{ co
   return prisma.dailyReportItem.deleteMany({ where: args.where });
 }
 
-export async function createDailyReportItem(args: { data: any }): Promise<DailyReportDTO> {
+export async function createDailyReportItem(args: { data: any }): Promise<DailyReportItemDTO> {
   const row = await prisma.dailyReportItem.create({
     data: {
       ...args.data,
@@ -467,13 +470,13 @@ export async function createDailyReportItem(args: { data: any }): Promise<DailyR
   };
 }
 
-export async function listDailyReportItems(args: { where?: any; orderBy?: any }): Promise<DailyReportDTO[]> {
+export async function listDailyReportItems(args: { where?: any; orderBy?: any }): Promise<DailyReportItemDTO[]> {
   const rows = await prisma.dailyReportItem.findMany({
     where: args.where,
     orderBy: args.orderBy,
     take: 1000,
   });
-  return rows.map(r => ({
+  return rows.map((r: any) => ({
     id: r.id,
     itemType: r.itemType,
     title: r.title,
@@ -492,7 +495,7 @@ export async function listDailyReports(args: { where?: any; orderBy?: any; take?
     orderBy: args.orderBy,
     take: args.take ?? 100,
   });
-  return rows.map(r => ({
+  return rows.map((r: any) => ({
     id: r.id,
     reportDate: r.reportDate.toISOString(),
     title: r.title,

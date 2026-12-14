@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       memories.forEach(m => {
         md += `## ${m.id} [${m.layer}]\n\n${m.content}\n\n`;
         if (includeTags && m.tags) md += `**Tags:** ${m.tags.join(', ')}\n\n`;
-        if (includeMetadata) md += `*Source: ${m.source} | Time: ${new Date(m.timestamp).toISOString()}*\n\n`;
+        if (includeMetadata) md += `*Source: ${m.source} | Time: ${m.timestamp != null ? new Date(m.timestamp).toISOString() : 'unknown'}*\n\n`;
         md += '---\n\n';
       });
       content = md;

@@ -16,10 +16,8 @@ import { deepFreeze } from '@esggo/omni-core';
 import { mintEvent, OmniArchError } from './types';
 import type { BusEvent } from './types';
 
-/** 蜂巢任務: 進板契約沿用 BusEvent, 另可攜帶競標輪數語義 (由 tender options 提供) */
-export interface HiveTask extends BusEvent {
-  /** 任務分類語義 (沿用 topic; payload 為任務內容) */
-}
+/** 蜂巢任務: 進板契約沿用 BusEvent (topic/payload 即任務分類與內容) */
+export type HiveTask = BusEvent;
 
 /** 投標: score 越高越優, note 為出價說明 (競標透明化) */
 export interface HiveBid {

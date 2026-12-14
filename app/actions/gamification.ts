@@ -56,7 +56,7 @@ export async function getLeaderboard() {
     });
 
     if (users.length > 0) {
-      return users.map(u => ({
+      return users.map((u: { userId: string; displayName: string | null; level: number; xp: number; avatarUrl: string | null }) => ({
         id: u.userId,
         name: u.displayName || "Unknown Agent",
         level: u.level,

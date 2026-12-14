@@ -3,7 +3,7 @@
  * 自動為元件注入 5T 屬性與三位一體標籤
  * 遵循 JunAiKey 3.0 / v3.1.0-Omni 規範
  */
-export const withOmniHeart = <T extends { new (...args: any[]): {} }>(BaseComponent: T) => {
+export const withOmniHeart = <T extends { new (...args: any[]): object }>(BaseComponent: T) => {
   return class extends BaseComponent {
     public readonly uuid: string = crypto.randomUUID();
     public readonly A_Tagging: any;

@@ -16,7 +16,7 @@ export async function executeOmniWorkflow(uuid: string) {
     source_origin: "https://initial-origin.com",
     payload: { carbon_score: 850 },
     evidence: [],
-    //@ts-ignore - Mocking a long trace
+    // @ts-expect-error - 模擬長軌跡 (trace_path 為可選欄位, 故以冪等寫入通過型別檢查)
     C_Tag: { trace_path: Array(20).fill('NODE') }
   });
 

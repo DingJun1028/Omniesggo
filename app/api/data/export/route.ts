@@ -113,7 +113,15 @@ export async function GET(request: NextRequest) {
     }
 
     // Map DB fields to ExportSource shape
-    const mapped: ExportSource[] = crawlResults.map(item => {
+    const mapped: ExportSource[] = crawlResults.map((item: {
+      sourceId: string;
+      regulation?: { sourceName?: string; title?: string; url?: string } | null;
+      companyReport?: { companyName?: string; reportType?: string; url?: string } | null;
+      timestamp?: Date | null;
+      itemsFound?: number;
+      newItems?: number;
+      changedItems?: number;
+    }) => {
       const reg = item.regulation;
       const cr = item.companyReport;
       return {

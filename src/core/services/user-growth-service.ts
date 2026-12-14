@@ -214,8 +214,8 @@ class UserGrowthService {
       where: { userId },
     });
 
-    return tasks.map(t => {
-      const progress = userTasks.find(ut => ut.taskId === t.id);
+    return tasks.map((t: any) => {
+      const progress = userTasks.find((ut: any) => ut.taskId === t.id);
       return {
         ...t,
         userStatus: progress?.status || 'pending',

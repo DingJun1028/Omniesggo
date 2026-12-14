@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     const service = getUserGrowthService();
     const topUsers = await service.getLeaderboard(limit);
 
-    const ranked = topUsers.map((u, i) => ({
+    const ranked = topUsers.map((u: { displayName: string; tier: string; level: number; totalPoints: number; streakDays: number }, i: number) => ({
       rank: i + 1,
       displayName: u.displayName,
       tier: u.tier,

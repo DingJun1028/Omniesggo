@@ -8,7 +8,7 @@ export async function GET() {
       take: 20,
     });
 
-    const formatted = vendors.map((v) => ({
+    const formatted = vendors.map((v: { strengthsJson: string; weaknessesJson: string }) => ({
       ...v,
       strengths: JSON.parse(v.strengthsJson),
       weaknesses: JSON.parse(v.weaknessesJson),

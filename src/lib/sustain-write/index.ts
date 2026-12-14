@@ -39,7 +39,7 @@ export {
   gravityTwo,
   OmniBizEngine,
   omniBiz,
-} from './biz-intelligence';
+} from './biz-intelligence/engine';
 
 // C-Version Report API
 export {

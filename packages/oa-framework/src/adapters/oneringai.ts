@@ -7,7 +7,7 @@
  * 設計要點:
  * - 產出回傳純文字, 由 Orchestrator 統一經 forgeT5 鑄造 5T (5T 守門不漏)
  * - 預設走 OpenAI-compatible 端點 (llmBaseUrl), 含本地 Ollama (免費) 路徑
- * - 啟用前需: pnpm add @everworker/oneringai + 升 Node 至 22+ (見 docs 分析)
+ * - 啟用前需: pnpm add -w @everworker/oneringai + 升 Node 至 22+ (見 docs 分析)
  */
 import type { ISubFrameAdapter, OAFrameConfig, OATask, SubFrameId } from '../core/types.js';
 
@@ -23,7 +23,7 @@ export class OneRingAIAdapter implements ISubFrameAdapter {
 
   async bootstrap(): Promise<{ ok: boolean; endpoint?: string; error?: string }> {
     try {
-      // @ts-ignore - @everworker/oneringai 為可選依賴, 未安裝時 scaffold 降級 (與其他 adapter 一致)
+      // 動態 import 可選套件: 未安裝時由 catch 降級為 scaffold, 不擋構建
       await import('@everworker/oneringai');
       return { ok: true };
     } catch {
@@ -36,7 +36,7 @@ export class OneRingAIAdapter implements ISubFrameAdapter {
 
   async dispatch(task: OATask): Promise<{ output: string }> {
     try {
-      // @ts-ignore - 可選依賴, 未安裝時走 catch 降級
+      // 型別依賴已安裝 (packages/oa-framework/node_modules), 用 any 繞過 connector 結構差異
       const ora = (await import('@everworker/oneringai')) as any;
       const { Connector, Agent, Vendor } = ora;
 
@@ -67,7 +67,7 @@ export class OneRingAIAdapter implements ISubFrameAdapter {
 
   async health() {
     try {
-      // @ts-ignore - 可選依賴, 未安裝時走 catch 降級
+      // 同上: 動態 import 可選套件, 失敗即走 catch 降級
       await import('@everworker/oneringai');
       return { status: 'ok' as const, detail: `model=${this.config.llmModel ?? 'default'}` };
     } catch {

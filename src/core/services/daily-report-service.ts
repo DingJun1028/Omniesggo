@@ -216,13 +216,13 @@ export class DailyReportService {
       reportDate: formatDate(new Date(report.reportDate)),
       title: report.title,
       summary: report.summary,
-      highlights: JSON.parse(report.highlights || '[]'),
-      tagStats: JSON.parse(report.tagStats || '{}'),
+      highlights: report.highlights,
+      tagStats: report.tagStats,
       sourceCount: report.sourceCount,
       alertCount: report.alertCount,
-      topSources: JSON.parse(report.topSources || '[]'),
+      topSources: report.topSources,
       status: report.status,
-      publishedAt: report.publishedAt?.toISOString() || null,
+      publishedAt: report.publishedAt || null,
       editorNote: report.editorNote,
       items: items.map(i => ({
         id: i.id,
@@ -235,8 +235,8 @@ export class DailyReportService {
         esgPillar: i.esgPillar,
         orderIndex: i.orderIndex,
       })),
-      createdAt: report.createdAt.toISOString(),
-      updatedAt: report.updatedAt.toISOString(),
+      createdAt: report.createdAt,
+      updatedAt: report.updatedAt,
     };
   }
 
