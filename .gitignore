@@ -292,6 +292,7 @@ dist/
 
 # vinext/Cloudflare Workers build artifacts
 .wrangler/
+.vinext/
 
 # FTG Tours build artifacts
 apps/ftg-tours-website/ftg-dist.tar
