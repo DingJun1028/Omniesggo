@@ -27,7 +27,7 @@
 #   影響：不阻擋 GitHub merge —— branch protection 不可用（private repo + free
 #     plan，GET /branches/main/protection 回 403 "Upgrade to GitHub Pro"）。
 #   本白名單僅允許 cancelled 結論；一旦 SonarCloud 回傳 success/failure 即自動失效。
-SonarCloud Code Analysis|cancelled|外部 App；main 上不穩定（2cc5a6bd 曾 success），非 required check
+SonarCloud Code Analysis|cancelled|外部 App；SonarCloud 已於 2026-12-14 取消使用（PR #414 EOL，gate workflow 僅手動觸發）；若 App 仍建立 cancelled check，僅條件式放行（WARN，非全綠）；結論一變即失效
 
 # Kilo Code Review|action_required|
 #   證據（2026-10-31 實測，PR #118 head 6704baf）：

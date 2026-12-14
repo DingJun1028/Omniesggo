@@ -1,5 +1,7 @@
 # GitHub CI 全綠閘 (CI ALL-GREEN GATE) — 紅燈不得開下一個 PR
 
+> **SonarCloud EOL（2026-12-14，PR #414）**：使用者已取消 SonarCloud 使用，`sonar-quality-gate.yml` 僅 `workflow_dispatch`。歷史紅燈根因經 #412/#413 查證為分析未產出（PR 分析 404、branch verdict NONE），非品質條件未過；不得再引用 Sonar 裁定為品質依據。下方 Sonar 段落保留為歷史紀錄，其中「repo 沒有 workflow」等敘述已被後續事實取代。
+
 > **source_origin:** 使用者指令 2026-10-04 —
 > 「尤其是 github 會跳倉庫通知 如果出現錯誤代碼的提示, 就要自動修復到正確才能進行下一個 PR」
 
