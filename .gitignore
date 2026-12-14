@@ -441,3 +441,7 @@ data/notes.json
 
 # Base44 sandbox placeholders (no real secrets) — must be committed
 !.env.base44-defaults
+
+# Runtime sync-engine state files (recreated at runtime, never commit)
+.esggo-sync-queue.json
+.esggo-dlq.json
