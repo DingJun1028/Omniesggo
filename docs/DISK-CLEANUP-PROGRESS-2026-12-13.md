@@ -4,7 +4,7 @@
 
 ## 結果摘要
 
-| 項目 | 清理前 | 清理後（進行中） |
+| 項目 | 清理前 | 清理後（2026-12-13 批次完成；2026-12-21 最終驗證 Free 89.22 GB，見文末） |
 |---|---|---|
 | C: Free | 3.42 GB | **156.57 GB** |
 | C: Used | 471.73 GB | 約 318.5 GB |
@@ -66,7 +66,7 @@
 - 批次刪除完成：`_oatwins1207_nm2_trash`、`_verify_cf908`、`_verify_pr890`、`_verify_cf`、`_verify_5tb` 及小型 `_verify_*` 已刪；註冊 worktrees `_verify_oatwins1006`、`_verify_oatwins1207`、`_verify_oatwins_zod`、`_verify_rg`、`esggo-wt1`、`wt-pr1173-rebase`、`C:\tmp\esggo-main`、`wt-pnpmfix` 已移除並 prune（esggo worktree list 僅剩主 clone、本報告分支工作樹、`wt-fix-aistation-body` 與 `esggo-pr8`（dirty 已存 patch）、`.worktrees/t_34bbb3ce`、`esggo-wt-ftgsync`）。
 - `pnpm store prune`（刪除過期副本後執行）：Removed 27,807 files（1.26 GB）、245 packages。
 - Hermes：`cache\pnpm`、`cache\uv`、`cache\pruned/spillover/web/browser` 已清；tools 舊版已刪（cua-driver 0.21、llamacpp-vulkan 11671/11370、chromium-1208、git 2.53、python 3.14.7、npm 12.0.2、node 26.7.0、`.staging-yvicc6j9`，以 `tools\facts.json` 現行版本為準）；`backups` 1.5GB zip、`profiles`、`skills`、`state.db`（使用中）保留。
-- 磁碟：Free **156.57GB**（finalize 腳本 END 實測），總容量 475.14GB。
+- 磁碟：Free **156.57GB**（2026-12-13 finalize 腳本 END 實測），總容量 475.14GB。
 - 待使用者手動：Explorer 右鍵 WIN 三支檔案「Free up space」收回本機 7.36GB（雲端副本已驗證存在）；確認 Friday AI 無錯誤對話框。
 
 ## 驗證方法備註
@@ -83,4 +83,4 @@
 - `git worktree list`（esggo）僅剩：主 clone、`.worktrees/t_34bbb3ce`、`esggo-main`、`esggo-wt-ftgsync`。
 - WIN 影片 OneDrive 收回調查：`attrib +U -P` 與 `CfSetPinState`（`cldapi.dll`）皆成功，但 `CfDehydratePlaceholder` 回 362「雲端檔案提供者未執行」/ 376「不是雲端檔案」；註冊表 `HKCU\Software\Microsoft\OneDrive\Accounts` 無帳號子鍵，判定桌面版 OneDrive 已登出、sync root 未連線。登入桌面版後即可用 Explorer「Free up space」或 `CfDehydratePlaceholder` 收回本機 7.36GB（登入前先勿啟動同步刪除，試點檔案已放回原路徑，登入安全）。
 - ✅ 最終驗證（2026-12-21）：使用者登入桌面版 OneDrive 後，同步完成，三支 WIN 影片全數自動收回為雲端佔位（實測 phys=0）；Free 89.22GB（登入初同步下載使 Free 由 156GB 降至 89GB，屬一次性同步）。
-- 磁碟：Free 約 155.9GB（總 475.14GB）。
+- 磁碟：Free **89.22GB**（2026-12-21 最終驗證，總 475.14GB；舊值約 155.9GB 為 2026-12-13 收尾、OneDrive 登入初同步前，已被上行最終驗證取代）。
