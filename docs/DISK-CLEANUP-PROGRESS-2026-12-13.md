@@ -47,7 +47,7 @@
 
 - [x] 批次刪除 `_verify_*` 過期副本與註冊 worktrees，完後 `pnpm store prune`（1.26GB）
 - [x] Hermes cache/tools 舊版清理
-- [ ] Explorer 右鍵 WIN 三支影片「Free up space」收回本機 7.36GB
+- [x] WIN 三支影片收回本機 7.36GB（登入同步完成後自動收回，phys=0 實測）
 - [ ] 確認 Friday AI 重啟後無錯誤對話框
 - [x] `esggo-pr8`、`wt-fix-aistation-body` 已移除（patch 已備份至 iCloudDrive，排除 `.env`）
 
@@ -82,4 +82,5 @@
 - 第二次 `pnpm store prune`：Removed 26,393 files（1.31 GB）、198 packages。
 - `git worktree list`（esggo）僅剩：主 clone、`.worktrees/t_34bbb3ce`、`esggo-main`、`esggo-wt-ftgsync`。
 - WIN 影片 OneDrive 收回調查：`attrib +U -P` 與 `CfSetPinState`（`cldapi.dll`）皆成功，但 `CfDehydratePlaceholder` 回 362「雲端檔案提供者未執行」/ 376「不是雲端檔案」；註冊表 `HKCU\Software\Microsoft\OneDrive\Accounts` 無帳號子鍵，判定桌面版 OneDrive 已登出、sync root 未連線。登入桌面版後即可用 Explorer「Free up space」或 `CfDehydratePlaceholder` 收回本機 7.36GB（登入前先勿啟動同步刪除，試點檔案已放回原路徑，登入安全）。
+- ✅ 最終驗證（2026-12-21）：使用者登入桌面版 OneDrive 後，同步完成，三支 WIN 影片全數自動收回為雲端佔位（實測 phys=0）；Free 89.22GB（登入初同步下載使 Free 由 156GB 降至 89GB，屬一次性同步）。
 - 磁碟：Free 約 155.9GB（總 475.14GB）。
