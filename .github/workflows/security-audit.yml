@@ -119,7 +119,9 @@ jobs:
           set -e
           echo "=== Checking for accidentally committed .env files ==="
           # 查找已追蹤的 .env 檔案
-          if git ls-files | grep -E "^\.env(\.|$)" | grep -v "\.example$" | grep -v "omni\.example$"; then
+          # .env.base44-defaults 為 Base44 sandbox placeholder（無真密鑰、須提交），
+          # 與 .gitignore 白名單 !.env.base44-defaults 同步排除，避免每週誤報
+          if git ls-files | grep -E "^\.env(\.|$)" | grep -v "\.example$" | grep -v "omni\.example$" | grep -v "^\.env\.base44-defaults$"; then
             echo "::error::.env file(s) found in git tracking — remove with: git rm --cached .env"
             exit 1
           fi
