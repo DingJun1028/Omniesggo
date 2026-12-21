@@ -126,3 +126,35 @@ jobs:
             exit 1
           fi
           echo "✅ No .env files found in git tracking"
+      - name: Check placeholder contains no real credentials
+        run: |
+          # Placeholder 獨立檢查：.env.base44-defaults 雖以檔名豁免 Env File Leak Check，
+          # 仍須維持 placeholder-only；本檢查補該豁免缺口，只針對根目錄此一檔，
+          # 與子目錄 .env 掃描盲區（案 3，另案 deferred）分開。
+          # 輸出只報樣式名稱與行號，絕不印命中行內容或任何值。
+          set -u
+          file=".env.base44-defaults"
+          if [ ! -f "$file" ]; then
+            echo "ℹ️ $file not present — placeholder check skipped"
+            exit 0
+          fi
+          fail=0
+          check_pattern() {
+            name="$1"
+            pattern="$2"
+            lines=$(grep -nE -e "$pattern" "$file" | cut -d: -f1 | tr '\n' ' ' || true)
+            if [ -n "$lines" ]; then
+              echo "::error::疑似真 credential 樣式寫入 placeholder $file — pattern=$name lines=$lines（值不輸出）"
+              fail=1
+            fi
+          }
+          check_pattern "private-key-header" '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+          check_pattern "bearer-token" '[Bb]earer[[:space:]]+[A-Za-z0-9._~+/=-]{20,}'
+          check_pattern "jwt" 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.'
+          check_pattern "api-key-prefix" '(sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|glpat-[A-Za-z0-9_-]{20,})'
+          check_pattern "long-assignment" "^[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*[\"']?[A-Za-z0-9._~+/=-]{40,}[\"']?[[:space:]]*$"
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::placeholder-only 規則違反：請移除真 credential 並輪替已暴露者"
+            exit 1
+          fi
+          echo "✅ Placeholder check passed (no credential patterns in $file)"
