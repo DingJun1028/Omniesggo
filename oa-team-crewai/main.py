@@ -20,6 +20,7 @@ OA-Team 30 萬能蜂群 — CrewAI JSON-first + Flow 入口
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 from crewai import LLM
 from crewai.flow import Flow, listen, start
@@ -30,8 +31,10 @@ from pydantic import BaseModel
 def _configured_llm():
     """Native OpenAI-compatible endpoint (e.g. Groq) without LiteLLM.
 
-    Set CREWAI_LLM_MODEL + CREWAI_LLM_BASE_URL (key via OPENAI_API_KEY or
-    GROQ_API_KEY). custom_openai=True forces CrewAI's native OpenAI SDK;
+    Set CREWAI_LLM_MODEL + CREWAI_LLM_BASE_URL. The credential is selected
+    by endpoint (CREWAI_LLM_API_KEY overrides; api.groq.com uses
+    GROQ_API_KEY, other endpoints OPENAI_API_KEY) so an unrelated
+    provider key is never sent to the configured endpoint. custom_openai=True forces CrewAI's native OpenAI SDK;
     a bare ``groq/...`` model prefix would fall back to LiteLLM, which is
     no longer installed (CVE-2026-89032). Returns None when unset, leaving
     CrewAI's default native provider (OPENAI_MODEL_NAME) in place.
@@ -44,7 +47,14 @@ def _configured_llm():
         model=model,
         custom_openai=True,
         base_url=base_url,
-        api_key=os.getenv("OPENAI_API_KEY") or os.getenv("GROQ_API_KEY"),
+        api_key=(
+            os.getenv("CREWAI_LLM_API_KEY")
+            or (
+                os.getenv("GROQ_API_KEY")
+                if urlparse(base_url).hostname == "api.groq.com"
+                else os.getenv("OPENAI_API_KEY")
+            )
+        ),
     )
 
 
