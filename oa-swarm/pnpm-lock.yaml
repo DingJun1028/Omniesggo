@@ -932,11 +932,6 @@ snapshots:
   '@typescript/typescript-win32-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-win32-x64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-win32-x64@7.1.2': {}
-
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
