@@ -17,8 +17,8 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
       '@typescript/typescript-win32-x64':
-        specifier: 7.0.2
-        version: 7.0.2
+        specifier: 7.1.2
+        version: 7.1.2
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -931,8 +931,6 @@ snapshots:
 
   '@typescript/typescript-win32-arm64@7.1.2':
     optional: true
-
-  '@typescript/typescript-win32-x64@7.0.2': {}
 
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
