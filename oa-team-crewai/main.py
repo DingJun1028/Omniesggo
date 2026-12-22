@@ -21,9 +21,40 @@ import os
 import sys
 from pathlib import Path
 
+from crewai import LLM
 from crewai.flow import Flow, listen, start
 from crewai.project import load_crew
 from pydantic import BaseModel
+
+
+def _configured_llm():
+    """Native OpenAI-compatible endpoint (e.g. Groq) without LiteLLM.
+
+    Set CREWAI_LLM_MODEL + CREWAI_LLM_BASE_URL (key via OPENAI_API_KEY or
+    GROQ_API_KEY). custom_openai=True forces CrewAI's native OpenAI SDK;
+    a bare ``groq/...`` model prefix would fall back to LiteLLM, which is
+    no longer installed (CVE-2026-89032). Returns None when unset, leaving
+    CrewAI's default native provider (OPENAI_MODEL_NAME) in place.
+    """
+    base_url = os.getenv("CREWAI_LLM_BASE_URL") or os.getenv("OPENAI_BASE_URL")
+    model = os.getenv("CREWAI_LLM_MODEL")
+    if not base_url or not model:
+        return None
+    return LLM(
+        model=model,
+        custom_openai=True,
+        base_url=base_url,
+        api_key=os.getenv("OPENAI_API_KEY") or os.getenv("GROQ_API_KEY"),
+    )
+
+
+def _load_crew():
+    crew, default_inputs = load_crew(Path(__file__).with_name("crew.jsonc"))
+    llm = _configured_llm()
+    if llm is not None:
+        for agent in crew.agents:
+            agent.llm = llm
+    return crew, default_inputs
 
 
 class SwarmState(BaseModel):
@@ -45,7 +76,7 @@ class OATeamFlow(Flow[SwarmState]):
 
     @listen(prepare_task)
     def run_swarm(self):
-        crew, default_inputs = load_crew(Path(__file__).with_name("crew.jsonc"))
+        crew, default_inputs = _load_crew()
         result = crew.kickoff(inputs={**default_inputs, "task": self.state.task})
         self.state.result = result.raw
         return result
@@ -53,7 +84,7 @@ class OATeamFlow(Flow[SwarmState]):
 
 def check_config():
     """Construct the configured crew without calling any LLM or starting the Flow."""
-    crew, default_inputs = load_crew(Path(__file__).with_name("crew.jsonc"))
+    crew, default_inputs = _load_crew()
     if len(crew.agents) != 30 or len(crew.tasks) != 5:
         raise ValueError("Expected the configured 30 agents and 5 tasks")
     if not isinstance(default_inputs, dict):
