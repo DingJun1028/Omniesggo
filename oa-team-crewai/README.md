@@ -44,7 +44,7 @@ python main.py "為 ESG-GO 產出一個 5T 合規的元件骨架"
 
 - Python 3.10–3.13（CrewAI 要求）
 - `crewai`（原生 provider；原 LiteLLM 路由 `openai/tencent/hy3:free` → Nous base_url 已移除，litellm 1.100.4 含 HIGH CVE-2026-89032 且 crewai 1.15.33 pin `<1.100.5` 無法升級至修復版）
-- LLM 端點：Groq OpenAI-compatible 原生路徑（`CREWAI_LLM_MODEL=qwen/qwen3.8-27b`、`CREWAI_LLM_BASE_URL=https://api.groq.com/openai/v1`、key 用 `OPENAI_API_KEY`／`GROQ_API_KEY`；不經 LiteLLM）
+- LLM 端點：Groq OpenAI-compatible 原生路徑（`CREWAI_LLM_MODEL=qwen/qwen3.8-27b`、`CREWAI_LLM_BASE_URL=https://api.groq.com/openai/v1`、key 依 endpoint 選取（Groq 用 `GROQ_API_KEY`，或以 `CREWAI_LLM_API_KEY` 明示；不把其他 provider 的 key 送往 Groq）；不經 LiteLLM）
 
 ## 狀態
 
