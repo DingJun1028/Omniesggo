@@ -13,8 +13,8 @@ importers:
   .:
     dependencies:
       '@notionhq/workers':
-        specifier: ^0.9.14
-        version: 0.9.14(@notionhq/client@5.24.0)
+        specifier: ^0.9.15
+        version: 0.9.15(@notionhq/client@5.24.0)
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -422,8 +422,8 @@ packages:
     resolution: {integrity: sha512-fd71hjK6QZYggwWdaBeLu4ajBQ4HTK0R6bj7v9GMFhilgsdMRJ5HDHQtKbc8/y6E5XXLYgNpDz78Q+BdXHa1ug==}
     engines: {node: '>=18'}
 
-  '@notionhq/workers@0.9.14':
-    resolution: {integrity: sha512-vsz3i4etNdidrmDl74Yph9SV3ewVVaOp00ecPljf8ir6ufShUx2UO9vVYHZQ7CzfBNHDY/r/4Ym+wwdT2o97Nw==}
+  '@notionhq/workers@0.9.15':
+    resolution: {integrity: sha512-g19qqFM+BzpvC4LVI2c2JXewrX8PJ6nk0HY9tYITeSXRD9YTVefMT5PIHhAJ/QZE5+frGYEKBGETKbtacaEawQ==}
     engines: {node: '>=22.0.0', npm: '>=10.9.2'}
     hasBin: true
     peerDependencies:
@@ -1206,7 +1206,7 @@ snapshots:
 
   '@notionhq/client@5.24.0': {}
 
-  '@notionhq/workers@0.9.14(@notionhq/client@5.24.0)':
+  '@notionhq/workers@0.9.15(@notionhq/client@5.24.0)':
     dependencies:
       '@notionhq/client': 5.24.0
       ajv: 8.20.0
