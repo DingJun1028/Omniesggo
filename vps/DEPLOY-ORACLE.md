@@ -1,13 +1,13 @@
-# ESG GO — Oracle Cloud VPS 部署指南
+# ESG GO — VPS 部署指南
 
 > ⚠️ 本文件為 **Docker Compose 藍圖**（esggo.ai / Redis 容器），與 VPS 實際運行狀態不符。
 > 實際生產狀態請見 **[DEPLOY-REALITY.md](./DEPLOY-REALITY.md)**（nginx + PM2、esggo.co、Cloudflare DNS）。
 
 ## 概覽
 
-本文件說明如何將 ESG GO 平臺部署到 Oracle Cloud Always Free ARM Ampere A1 VPS。
+本文件說明如何將 ESG GO 平臺部署到 雲端供應商免費層 ARM VPS VPS。
 
-### Oracle Always Free 資源
+### 免費層 資源
 
 | 資源         | 限制                       | 分配                          |
 | ------------ | -------------------------- | ----------------------------- |
@@ -24,7 +24,7 @@
 
 | 平臺           | CPU     | RAM    | Storage  | Network     | 評分 |
 | -------------- | ------- | ------ | -------- | ----------- | ---- |
-| **Oracle**     | 4 ARM   | 24 GB  | 200 GB   | 10 TB       | ⭐⭐⭐⭐⭐ |
+| **供應商**     | 4 ARM   | 24 GB  | 200 GB   | 10 TB       | ⭐⭐⭐⭐⭐ |
 | GCP            | 1 x86   | 1 GB   | 30 GB    | 1 GB        | ⭐⭐   |
 | AWS            | 1 x86   | 1 GB   | 30 GB    | 100 GB      | ⭐⭐   |
 | Azure          | 1 x86   | 1 GB   | 64 GB    | 15 GB       | ⭐⭐⭐ |
@@ -35,16 +35,16 @@
 
 ### 前置需求
 
-1. Oracle Cloud 帳戶（免費註冊）
+1. 雲端供應商 帳戶（免費註冊）
 2. 一個網域名稱（可用子域名）
 3. GitHub 帳戶（用於 CI/CD）
 
-### Step 1: 建立 Oracle VPS
+### Step 1: 建立 VPS
 
-1. 登入 [Oracle Cloud Console](https://cloud.oracle.com)
+1. 登入 [雲端供應商 Console](https://cloud.oracle.com)
 2. 建立 Compute Instance:
-   - **Image**: Ubuntu 22.04/24.04 (或 Oracle Linux 8)
-   - **Shape**: VM.Standard.A1.Flex (ARM)
+   - **Image**: Ubuntu 22.04/24.04 (或 Linux 8)
+   - **Shape**: <VPS_SHAPE> (ARM)
    - **OCPUs**: 4
    - **Memory**: 24 GB
    - **Storage**: 200 GB
@@ -57,7 +57,7 @@
 
 ```bash
 # SSH 進入 VPS
-ssh ubuntu@YOUR_VPS_IP
+ssh <SSH_TARGET>
 
 # 下載並執行安裝腳本
 curl -fsSL https://raw.githubusercontent.com/DingJun1028/esggo/main/vps/setup-oracle-vps.sh | sudo bash
@@ -66,7 +66,7 @@ curl -fsSL https://raw.githubusercontent.com/DingJun1028/esggo/main/vps/setup-or
 git clone https://github.com/DingJun1028/esggo.git /tmp/esggo
 cd /tmp/esggo/vps
 chmod +x setup-oracle-vps.sh
-sudo ./setup-oracle-vps.sh --domain esggo.ai --email admin@esggo.ai
+sudo ./setup-oracle-vps.sh --domain esggo.ai --email admin@<APP_DOMAIN>
 ```
 
 ### Step 3: 設定環境變數
@@ -103,8 +103,8 @@ docker compose -f docker-compose.prod.yml logs -f esggo
 
 ```
                     ┌─────────────────────────────────────────┐
-                    │           Oracle Cloud VPS              │
-                    │         (ARM Ampere A1 4C/24G)          │
+                    │           VPS              │
+                    │         (ARM VPS 4C/24G)          │
                     │                                         │
 Internet ──► 80/443 │  ┌─────────────────────────────────┐   │
                     │  │         Nginx (Alpine)           │   │
@@ -159,7 +159,7 @@ docker compose -f docker-compose.prod.yml build --no-cache
 1. 執行 TypeScript 檢查和測試
 2. 構建 ARM64 Docker 映像
 3. 推送到 Docker Hub
-4. 部署到 Oracle VPS
+4. 部署到 VPS
 
 ---
 
@@ -197,7 +197,9 @@ cd /opt/esggo
 git pull origin main
 cd vps
 docker compose -f docker-compose.prod.yml build --no-cache
-docker compose -f docker-compose.prod.yml up -d
+# 遷移注意: 保活服務已由 oracle-keepalive 改名 vps-keepalive（container_name 不變），
+# 既有安裝須加 --remove-orphans 清除舊服務容器，否則 container name 衝突
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
 # 方法 2: 使用自動更新腳本
 sudo /opt/scripts/esggo-autoupdate.sh
@@ -238,7 +240,7 @@ docker compose -f docker-compose.prod.yml --profile certbot run --rm certbot cer
   --webroot \
   -w /var/www/certbot \
   -d esggo.ai \
-  --email admin@esggo.ai \
+  --email admin@<APP_DOMAIN> \
   --agree-tos
 
 # 方法 2: 手動安裝
@@ -257,13 +259,13 @@ docker compose -f docker-compose.prod.yml --profile certbot run --rm certbot ren
 
 ---
 
-## Oracle 閒置回收防護
+## 供應商 閒置回收防護
 
-Oracle Cloud 會在 VM 閒置 7 天後回收。本部署包含保活機制:
+雲端供應商 會在 VM 閒置 7 天後回收。本部署包含保活機制:
 
 ### 自動保活
 
-`oracle-keepalive` 容器會每 5 分鐘消耗 CPU 約 60 秒:
+`vps-keepalive` 容器會每 5 分鐘消耗 CPU 約 60 秒:
 - 使用 `/dev/urandom` 產生 10MB 資料
 - 維持 CPU 使用率 > 20%
 
@@ -274,7 +276,7 @@ Oracle Cloud 會在 VM 閒置 7 天後回收。本部署包含保活機制:
 crontab -l
 
 # 手動觸發保活
-/opt/scripts/oracle-keepalive.sh
+/opt/scripts/vps-keepalive.sh
 ```
 
 ### 監控
@@ -284,7 +286,7 @@ crontab -l
 top -bn1 | head -5
 
 # 檢查保活日誌
-tail -f /var/log/oracle-keepalive.log
+tail -f /var/log/vps-keepalive.log
 ```
 
 ---
@@ -394,8 +396,8 @@ docker compose -f docker-compose.prod.yml build --no-cache
 
 ## 參考連結
 
-- [Oracle Cloud Always Free](https://www.oracle.com/cloud/free/)
-- [Oracle Cloud Always Free 免費層限制](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm)
-- [Oracle VM 閒置回收政策](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-always_free.htm)
+- [雲端供應商免費層](https://www.oracle.com/cloud/free/)
+- [雲端供應商免費層限制](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm)
+- [供應商 VM 閒置回收政策](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-always_free.htm)
 - [Docker Compose 文件](https://docs.docker.com/compose/)
 - [Next.js 部署](https://nextjs.org/docs/deployment)

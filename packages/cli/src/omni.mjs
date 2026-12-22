@@ -196,7 +196,7 @@ program
   .description('OA-Summon — 招喚 OmniAgent 神聖儀式（含真實閘道探活）')
   .option('-s, --soul <name>', '靈魂名稱', 'JunAiKey')
   .option('-k, --key <name>', '元鑰名稱', '萬能元鑰')
-  .option('-h, --host <host>', 'VPS 主機', '161.118.248.180')
+  .option('-h, --host <host>', 'VPS 主機', process.env.VPS_HOST || '')
   .option('-p, --port <port>', 'VPS 端口', '8042')
   .option('--gateway <url>', '直接指定閘道 /status 端點')
   .option('--no-verify', '跳過實際探活（純模擬）')
@@ -427,7 +427,7 @@ deploy
   });
 deploy
   .command('vps')
-  .description('觸發 Deploy to Oracle VPS (GitHub Actions)')
+  .description('觸發 Deploy to VPS (GitHub Actions)')
   .action(() => {
     logHistory('deploy vps');
     const r = run('gh', ['workflow', 'run', 'deploy-oracle.yml', '--ref', 'main'], { cwd: repoRoot() });
@@ -498,7 +498,7 @@ const PIPELINE_STAGES = [
   { key: 'gen',   label: 'Generate ESG data',     file: 'scripts/generate_esg_data.py' },
   { key: 'build', label: 'Build full DB',          file: 'scripts/build_full_db.py' },
   { key: 'vault', label: 'Run vault',              file: 'run_vault.py' },
-  { key: 'sync',  label: 'Oracle sync',            file: 'scripts/oracle-sync.py' },
+  { key: 'sync',  label: 'VPS sync',            file: 'scripts/oracle-sync.py' },
 ];
 
 function resolvePython() {

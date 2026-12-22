@@ -1,12 +1,12 @@
 # Ch.02 VPS 部署與 pm2 管理
 
-> 來源：2026-08-15 Oracle VPS 實戰。最小改動原則 + 快速恢復。
+> 來源：2026-08-15 VPS 實戰。最小改動原則 + 快速恢復。
 
 ## 系統資訊
 
 | 項目 | 值 |
 |---|---|
-| VPS | Ubuntu @ 161.118.248.180 |
+| VPS | Ubuntu @ <VPS_HOST> |
 | SSH | `~/.ssh/ci_deploy_key` |
 | 服務 | pm2 `esggo-core` port 3000 |
 | nginx | HTTPS + static cache |
@@ -14,7 +14,7 @@
 ## 快速恢復 SOP
 
 ```bash
-ssh -i ~/.ssh/ci_deploy_key ubuntu@161.118.248.180
+ssh -i ~/.ssh/ci_deploy_key <SSH_TARGET>
 cd /var/www/esggo
 git pull --rebase origin main
 rm -rf .next

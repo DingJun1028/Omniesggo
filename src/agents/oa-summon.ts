@@ -143,7 +143,7 @@ export class OASummon {
     this._config = {
       soulName: config?.soulName ?? 'JunAiKey',
       keyName: config?.keyName ?? '萬能元鑰',
-      vpsHost: config?.vpsHost ?? '161.118.248.180',
+      vpsHost: config?.vpsHost ?? process.env.VPS_HOST ?? '',
       vpsPort: config?.vpsPort ?? 8042,
       autoPurify: config?.autoPurify ?? true,
       verifyConnection: config?.verifyConnection ?? true,
@@ -323,11 +323,13 @@ export class OASummon {
 
     const candidates: string[] = this._config.gatewayUrl
       ? [this._config.gatewayUrl]
-      : [
-          `http://${this._config.vpsHost}:${this._config.vpsPort}/status`,
-          `http://${this._config.vpsHost}:8642/status`,
-          `http://127.0.0.1:8642/status`,
-        ];
+      : this._config.vpsHost
+        ? [
+            `http://${this._config.vpsHost}:${this._config.vpsPort}/status`,
+            `http://${this._config.vpsHost}:8642/status`,
+            `http://127.0.0.1:8642/status`,
+          ]
+        : [`http://127.0.0.1:8642/status`];
 
     if (!this._config.verifyConnection) {
       console.log(`  🔗 Stage 4: 糾纏 — 跳過實際探活（verifyConnection=false）`);

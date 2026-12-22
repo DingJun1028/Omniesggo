@@ -10,8 +10,9 @@ Oracle Always Free Autonomous DB 若長期 STOPPED 可能被回收。
 
 相依: /opt/esggo/.venv-oci (oci SDK) + ~/.oci/config (working credentials)
 用法:
-  /opt/esggo/.venv-oci/bin/python /opt/esggo/scripts/omni-adb-keepalive.py
-  (cron 每月 1 號 03:00: 0 3 1 * * /opt/esggo/.venv-oci/bin/python /opt/esggo/scripts/omni-adb-keepalive.py)
+  OMNI_ADB_ID=<ADB_OCID> /opt/esggo/.venv-oci/bin/python /opt/esggo/scripts/omni-adb-keepalive.py
+  (cron 每月 1 號 03:00，須在 cron 環境設定 OMNI_ADB_ID，勿將 OCID 寫回 repo:
+   0 3 1 * * OMNI_ADB_ID=<ADB_OCID> /opt/esggo/.venv-oci/bin/python /opt/esggo/scripts/omni-adb-keepalive.py)
 """
 import datetime
 import os
@@ -21,12 +22,15 @@ import oci
 
 DB_ID = os.environ.get(
     'OMNI_ADB_ID',
-    'ocid1.autonomousdatabase.oc1.ap-singapore-1.anzwsljrkl3rykyabhb7gbnyoywlteaxfsnnjh43h6smzoz6maja5nvvzioa')
+    '')
 CONFIG_PATH = os.path.expanduser('~/.oci/config')
 LOG_PATH = os.path.expanduser('~/logs/omni-adb-keepalive.log')
 
 
 def main():
+    if not DB_ID:
+        print('ERROR: OMNI_ADB_ID 未設定，請在 cron 環境或受保護設定檔提供 ADB OCID（勿寫回 repo）')
+        sys.exit(2)
     try:
         config = oci.config.from_file(CONFIG_PATH, 'DEFAULT')
     except Exception as e:

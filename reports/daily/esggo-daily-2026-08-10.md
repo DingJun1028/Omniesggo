@@ -40,7 +40,7 @@
 - 今日 09:42Z 部署日誌的 pm2 restart 清單只有 `esggo-core(0) / stt-whisper(5) / deerflow(11) / universal-translator(12)` — **omni-blueprint-hub 不在 pm2 清單中**（已 stop/delete）。
 - 處置：`pm2 start /opt/esggo/apps/omni-blueprint-hub`（需人工/授權 SSH）。
 
-### 🔴 P0-2 Deploy to Oracle VPS 失敗（run 31375751987）
+### 🔴 P0-2 Deploy to VPS 失敗（run 31375751987）
 - job `Deploy to VPS` → step `Deploy direct` exit 1。
 - 根因：`[PM2][ERROR] Process 1 not found`（`omniagent-gateway`），隨後 pm2 CLI 崩潰
   `TypeError: Cannot read properties of undefined (reading 'pm2_env')` @ `pm2/lib/API.js:1718`。

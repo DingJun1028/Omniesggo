@@ -1,17 +1,17 @@
 # =============================================================================
-# ESG GO — OA-Team Worker (oa-worker-01) Keepalive Bootstrap
-# 目的: 下次 CI 重跑即把 esggo_original.pub 注入 oa-worker-01 的 authorized_keys
+# ESG GO — OA-Team Worker (<VPS_INSTANCE>) Keepalive Bootstrap
+# 目的: 下次 CI 重跑即把 esggo_original.pub 注入 <VPS_INSTANCE> 的 authorized_keys
 #       並部署 keepalive.sh + crontab，永久補齊 30/30 簽核最後 1 項 (Soul 30 QA)。
 #
 # 設計要點 (最佳實踐覺醒版):
-#  - oa-worker-01 由 GitHub Actions 獨佔託管 (managed_by=github-actions)，
+#  - <VPS_INSTANCE> 由 GitHub Actions 獨佔託管 (managed_by=github-actions)，
 #    本機無其 SSH key；OCI 序列控制台僅接受 RSA 公鑰。
 #  - 解法: runner 內現場生成 RSA 臨時 key → 註冊給 worker 的 console connection
 #    → 用該臨時私鑰走序列控制台進 worker → 寫入 esggo_original.pub + keepalive。
 #  - 不預存私鑰 (臨時 key 留 runner 記憶體)；esggo_original.pub 以 Secret 提供。
 #
 # 需在 GitHub Settings → Secrets 設定:
-#   OA_WORKER_OCID        (ocid1.instance...oa-worker-01)
+#   OA_WORKER_OCID        (<RESOURCE_ID>)
 #   WORKER_AUTHORIZED_PUB (esggo_original.pub 全文, ssh-rsa AAAAB3N... 那行)
 #   OCI_USER_OCID / OCI_TENANCY_OCID / OCI_REGION / OCI_API_FINGERPRINT / OCI_API_KEY
 # =============================================================================
@@ -48,7 +48,7 @@ env:
 
 jobs:
   bootstrap:
-    name: Bootstrap oa-worker-01 keepalive
+    name: Bootstrap <VPS_INSTANCE> keepalive
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
