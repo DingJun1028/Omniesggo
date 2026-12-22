@@ -43,7 +43,7 @@ python main.py "為 ESG-GO 產出一個 5T 合規的元件骨架"
 ## 環境需求
 
 - Python 3.10–3.13（CrewAI 要求）
-- `crewai[litellm]`（LiteLLM 路由 `openai/tencent/hy3:free` → Nous base_url）
+- `crewai`（原生 provider；原 LiteLLM 路由 `openai/tencent/hy3:free` → Nous base_url 已移除，litellm 1.100.4 含 HIGH CVE-2026-89032 且 crewai 1.15.33 pin `<1.100.5` 無法升級至修復版）
 - 可達的 LLM 端點（當前阻塞：Nous DNS 解析失敗，需本機 Ollama 或有效 key）
 
 ## 狀態
