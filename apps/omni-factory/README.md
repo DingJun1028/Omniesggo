@@ -20,7 +20,7 @@
         ▼
 自動佈署 (對接現有 CD)
    .github/workflows/deploy.yml (Vercel)
-   deploy-oracle.yml (Oracle VPS, bastion/direct/skip)
+   deploy-oracle.yml (VPS, bastion/direct/skip)
 ```
 
 ## 使用
@@ -49,4 +49,4 @@ node assemble.mjs --spec my-spec.json   # 自訂 ModuleSpec
 
 `assemble.mjs` 通過 5T 閘門後，印出對接現有 CD 的指令（**不自動 push**，避免越權）：
 - Vercel: `gh workflow run deploy.yml`
-- Oracle VPS: 合併 main 後 `deploy-oracle.yml` 自動觸發
+- VPS: 合併 main 後 `deploy-oracle.yml` 自動觸發

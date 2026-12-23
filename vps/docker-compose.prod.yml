@@ -1,7 +1,7 @@
 # =============================================================================
-# ESG GO — Oracle VPS Production Deployment (ARM Ampere A1)
+# ESG GO — VPS Production Deployment (ARM VPS)
 # =============================================================================
-# 適用於 Oracle Cloud Always Free: 4 OCPU / 24 GB RAM / 200 GB Storage
+# 適用於 雲端供應商免費層: 4 OCPU / 24 GB RAM / 200 GB Storage
 #
 # 使用方式:
 #   1. 複製 .env.production 到 vps/.env 並填入金鑰
@@ -9,7 +9,7 @@
 #   3. docker compose -f docker-compose.prod.yml up -d
 #
 # 與 docker-compose.yml 的差異:
-#   - 加入 Oracle 保活服務 (oracle-keepalive)
+#   - 加入 VPS 保活服務 (vps-keepalive)
 #   - 增加記憶體/CPU 限制以符合 ARM 資源配置
 #   - 啟用 Redis AOF 持久化
 #   - 加入 Certbot 自動續約 profile
@@ -193,8 +193,8 @@ services:
     networks:
       - esggo-net
 
-  # ─── Oracle 保活服務 (防止閒置回收) ───────────────────────────
-  oracle-keepalive:
+  # ─── VPS 保活服務 (防止閒置回收) ───────────────────────────
+  vps-keepalive:
     image: alpine:latest
     container_name: esggo-keepalive
     restart: unless-stopped
@@ -212,7 +212,7 @@ services:
     read_only: true
     entrypoint: >
       /bin/sh -c "
-      echo '[keepalive] Oracle VPS keepalive started';
+      echo '[keepalive] VPS keepalive started';
       while true; do
         timeout 60 dd if=/dev/urandom of=/dev/null bs=1M count=10 2>/dev/null;
         sleep 240;

@@ -35,7 +35,6 @@ if (process.env.OA_CORE) cfg.initCore = true;
   const result = await quickSummon({
     soulName: 'JunAiKey',
     keyName: '萬能元鑰',
-    vpsHost: '161.118.248.180',
     vpsPort: 8042,
     ...cfg,
   });

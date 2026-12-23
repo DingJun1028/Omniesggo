@@ -64,7 +64,7 @@
 ### 技術棧
 - 前端：Vite + React + Tailwind + PWA（IndexedDB 本地儲存）
 - 後端：Node + `node:sqlite` + Google OAuth + 去敏化 API
-- 部署：GitHub Pages（前端） + Oracle Always Free VPS `esggo-vps` ARM（後端, systemd + nginx + Let's Encrypt）
+- 部署：GitHub Pages（前端） + 免費層 VPS `<VPS_INSTANCE>` ARM（後端, systemd + nginx + Let's Encrypt）
 
 ### 功能模組（全實作）
 | 階段 | 功能 |
@@ -101,7 +101,7 @@
 | Cloudflare Zone `8dda3653e490290412f7be84a84e0dc9` | DNS + CDN + Worker | 全域 API Key 在 secret-vault |
 | D1 `ftgtours_contact` (uuid `c08a4c55...`) | 聯絡表單入庫 | 表 `contact_inquiries` 存在 |
 | Worker `ftgtours-api` | 處理 `ftgtours.esggo.co/api/*` | 佔用路由，聯絡表單由此服務 |
-| Oracle VPS `esggo-vps` (161.118.248.180, ARM A1.Flex) | 旅程 App 後端 | systemd `ftg-journey.service` + nginx + certbot |
+| VPS `<VPS_INSTANCE>` (<VPS_HOST>, ARM <VPS_SHAPE>) | 旅程 App 後端 | systemd `ftg-journey.service` + nginx + certbot |
 | GitHub Pages | 官網 + App 前端託管 | 自訂網域已激活 |
 | SSH key `~/.ssh/id_ed25519_ftgjourney` | VPS 部署 | fingerprint 驗證後加入 VPS |
 

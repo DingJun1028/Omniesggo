@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # =============================================================================
-# ESG GO — Oracle Cloud VPS 一鍵安裝腳本
+# ESG GO — VPS 一鍵安裝腳本
 # =============================================================================
-# 適用於: Oracle Cloud Always Free ARM Ampere A1 (4 OCPU / 24 GB)
+# 適用於: 雲端供應商免費層 ARM VPS (4 OCPU / 24 GB)
 #
 # 使用方式:
-#   1. SSH 進入 Oracle VPS (Ubuntu 22.04/24.04)
+#   1. SSH 進入 VPS (Ubuntu 22.04/24.04)
 #   2. curl -fsSL https://raw.githubusercontent.com/your-repo/setup-oracle-vps.sh | bash
 #   或:
 #   2. chmod +x setup-oracle-vps.sh
@@ -37,8 +37,8 @@ info()  { echo -e "${BLUE}[i]${NC} $*"; }
 banner() {
   echo -e "${CYAN}"
   echo "╔══════════════════════════════════════════════════╗"
-  echo "║     ESG GO — Oracle VPS Deployment Script       ║"
-  echo "║     ARM Ampere A1 (4C/24G) Optimized           ║"
+  echo "║     ESG GO — VPS Deployment Script       ║"
+  echo "║     ARM VPS (4C/24G) Optimized           ║"
   echo "╚══════════════════════════════════════════════════╝"
   echo -e "${NC}"
 }
@@ -61,7 +61,7 @@ parse_args() {
 
 show_help() {
   cat <<EOF
-Oracle VPS 部署腳本
+VPS 部署腳本
 
 用法: sudo ./setup-oracle-vps.sh [選項]
 
@@ -75,7 +75,7 @@ Oracle VPS 部署腳本
   -h, --help          顯示說明
 
 範例:
-  sudo ./setup-oracle-vps.sh --domain esggo.ai --email admin@esggo.ai
+  sudo ./setup-oracle-vps.sh --domain esggo.ai --email admin@<APP_DOMAIN>
 EOF
 }
 
@@ -446,16 +446,16 @@ setup_ssl() {
 
 # ─── 設定保活腳本 ────────────────────────────────────────────────
 setup_keepalive() {
-  info "設定 Oracle 保活 Cron..."
+  info "設定 VPS 保活 Cron..."
 
   mkdir -p /opt/scripts
 
-  cat > /opt/scripts/oracle-keepalive.sh <<'KEEPALIVE'
+  cat > /opt/scripts/vps-keepalive.sh <<'KEEPALIVE'
 #!/bin/bash
-# Oracle Cloud 保活腳本 — 防止閒置回收
+# 雲端供應商 保活腳本 — 防止閒置回收
 # 每 5 分鐘消耗 ~60 秒 CPU，維持 ~20% 使用率
 
-LOG="/var/log/oracle-keepalive.log"
+LOG="/var/log/vps-keepalive.log"
 
 load_cpu() {
   local cores=${1:-4}
@@ -476,12 +476,12 @@ load_cpu() {
 load_cpu 4 60
 KEEPALIVE
 
-  chmod +x /opt/scripts/oracle-keepalive.sh
+  chmod +x /opt/scripts/vps-keepalive.sh
 
   # 加入 crontab（每 5 分鐘執行）
-  (crontab -l 2>/dev/null | grep -v "oracle-keepalive"; echo "*/5 * * * * /opt/scripts/oracle-keepalive.sh") | crontab -
+  (crontab -l 2>/dev/null | grep -v "vps-keepalive" | grep -v "oracle-keepalive"; echo "*/5 * * * * /opt/scripts/vps-keepalive.sh") | crontab -
 
-  log "Oracle 保活腳本設定完成"
+  log "VPS 保活腳本設定完成"
 }
 
 # ─── 啟動服務 ────────────────────────────────────────────────────
@@ -492,7 +492,8 @@ start_services() {
 
   # 建置並啟動
   docker compose -f docker-compose.prod.yml build --no-cache
-  docker compose -f docker-compose.prod.yml up -d
+  # --remove-orphans: 遷移舊 oracle-keepalive 服務容器，避免 container name 衝突
+  docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
   # 等待健康檢查
   info "等待服務就緒..."
@@ -555,7 +556,7 @@ print_summary() {
   fi
 
   echo -e "${CYAN}║${NC}"
-  echo -e "${CYAN}║${NC}  ${YELLOW}⚠️  Oracle 保活提醒:${NC}"
+  echo -e "${CYAN}║${NC}  ${YELLOW}⚠️  VPS 保活提醒:${NC}"
   echo -e "${CYAN}║${NC}    - Cron 已設定每 5 分鐘消耗 CPU"
   echo -e "${CYAN}║${NC}    - 確保服務有實際流量避免被標記為閒置"
   echo -e "${CYAN}║${NC}    - 建議設定 Budget Alert 防止意外費用"

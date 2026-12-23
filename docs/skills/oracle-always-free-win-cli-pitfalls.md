@@ -43,9 +43,9 @@ Same applies to any `--file` / `--config-file` argument passed to oci.exe.
 
 ### 3. AMD E2.1.Micro needs an x86_64 image, NOT the ARM aarch64 image
 Reusing the ARM instance's `image-id` (Ubuntu 24.04 aarch64) for AMD launch →
-`InvalidParameter: Shape VM.Standard.E2.1.Micro is not valid for image <arm-image>`.
+`InvalidParameter: Shape <VPS_SHAPE> is not valid for image <arm-image>`.
 **Fix:** list AMD-compatible images explicitly:
-`oci compute image list --shape VM.Standard.E2.1.Micro --region <rg> --compartment-id <comp> --output json`
+`oci compute image list --shape <VPS_SHAPE> --region <rg> --compartment-id <comp> --output json`
 Pick `Canonical Ubuntu 24.04` (x86_64). The returned `architecture` field is often `None`
 in listings — trust the `--shape` filter, not the arch field.
 Free-tier AMD quota is **2× E2.1.Micro** and is SEPARATE from the 24GB ARM quota.
@@ -53,7 +53,7 @@ Free-tier AMD quota is **2× E2.1.Micro** and is SEPARATE from the 24GB ARM quot
 ### 4. AMD "Out of host capacity" is NORMAL — wrap in a retry loop
 AMD free-tier capacity rotates; expect `ServiceError ... code: InternalError, Out of host capacity`
 (status 500) transiently. **Fix:** `until oci ... launch ... 2>/dev/null; do sleep 60; done` capped
-(~30–200 tries). Do NOT treat as script error. ARM A1.Flex does NOT hit this (it's allocated by RAM).
+(~30–200 tries). Do NOT treat as script error. ARM <VPS_SHAPE> does NOT hit this (it's allocated by RAM).
 
 ### 5. Keep-alive to prevent ARM reclaim (the real "永久不過期")
 Oracle reclaims idle ARM. On EVERY ARM instance:
@@ -73,7 +73,7 @@ Verify with `oci compute instance get --instance-id <ocid>` (lifecycle-state RUN
 ## Quota reality (per tenancy, ap-singapore-1 observed)
 | Resource | Free limit | Notes |
 |---|---|---|
-| ARM A1.Flex | 24 GB RAM total (e.g. 1×24 or 4×6) | reclaimed if idle → keep-alive |
+| ARM <VPS_SHAPE> | 24 GB RAM total (e.g. 1×24 or 4×6) | reclaimed if idle → keep-alive |
 | AMD E2.1.Micro | 2 (some regions 1) | often Out-of-host-capacity |
 | Autonomous DB | 2 × 20 GB, `is-free-tier=true` | `--data-storage-size-in-tbs 1` (integer TB only) |
 | Block Volume | min 50 GB | `--size-in-gbs 50` |
@@ -101,7 +101,7 @@ a="$*"
 echo '{"data":{"id":"x"}}'; exit 0
 STUB
 chmod +x "$TMP/oci"; rm -f /tmp/ff
-export PATH="$TMP:$PATH" SUPPRESS_LABEL_WARNING=True TENANCY_OCID=ocid1.t COMPARTMENT_OCID=ocid1.c REGION=ap-singapore-1 AD=xzUx:AD-1 PREFIX=esggo-af INVENTORY="$TMP/inv.json" ADB_ADMIN_PWD='Test123!' SUBNET_ID=ocid1.s AMD_IMAGE=ocid1.ai ARM_IMAGE=ocid1.ri VCN_ID=ocid1.v ALARM_TOPIC_OCID=ocid1.tp
+export PATH="$TMP:$PATH" SUPPRESS_LABEL_WARNING=True TENANCY_OCID=stub-tenancy COMPARTMENT_OCID=stub-compartment REGION=ap-singapore-1 AD=xzUx:AD-1 PREFIX=esggo-af INVENTORY="$TMP/inv.json" ADB_ADMIN_PWD='Test123!' SUBNET_ID=stub-subnet AMD_IMAGE=stub-amd-image ARM_IMAGE=stub-arm-image VCN_ID=stub-vcn ALARM_TOPIC_OCID=stub-topic VPS_SHAPE=stub-amd-shape VPS_INSTANCE=stub-instance VPS_REGION=stub-region
 bash "$SF" > "$TMP/r.log" 2>&1; echo "exit=$?"
 grep -q "佈建完成" "$TMP/r.log" && echo END:YES; grep -q "Out of host capacity" "$TMP/r.log" && echo RETRY:YES
 grep -q "AMD 佈建成功" "$TMP/r.log" && echo AMD_OK:YES; test -f "$TMP/inv.json" && echo INV:YES

@@ -110,7 +110,7 @@ Omniesggo（DingJun1028/Omniesggo）為 pnpm workspace monorepo（TypeScript）�
 
 ### 3. 已知外部阻塞（即時快照，代理接手時先驗證）
 
-- VPS 斷聯（2026-11-06 起，2026-11-10 定案診斷）：161.118.248.180 全埠 TCP 逾時，主機層斷聯，高度疑 Oracle Cloud Always Free 個體閒置回收。OCI API 憑證 MISMATCH：私鑰推導公鑰指紋 `bc1c688c393fa5a47d6a44d585d4b897` 與 secrets.OCI_API_FINGERPRINT 不符，需使用者於 OCI Console 重新簽發 API Signing Key 並同步 OCI_API_KEY／OCI_API_FINGERPRINT（必要時核對 OCI_USER_OCID）。修復工作流 fix/hermes-serve-recovery 已備 workflow_dispatch（v10），憑證到位即可執行；Deploy to Oracle VPS 於 main 恆紅屬此事故既有紅燈，非倉庫回歸，issue #179 追蹤。
+- VPS 斷聯（2026-11-06 起，2026-11-10 定案診斷）：<VPS_HOST> 全埠 TCP 逾時，主機層斷聯，高度疑 Oracle Cloud Always Free 個體閒置回收。OCI API 憑證 MISMATCH：私鑰推導公鑰指紋 `bc1c688c393fa5a47d6a44d585d4b897` 與 secrets.OCI_API_FINGERPRINT 不符，需使用者於 OCI Console 重新簽發 API Signing Key 並同步 OCI_API_KEY／OCI_API_FINGERPRINT（必要時核對 OCI_USER_OCID）。修復工作流 fix/hermes-serve-recovery 已備 workflow_dispatch（v10），憑證到位即可執行；Deploy to Oracle VPS 於 main 恆紅屬此事故既有紅燈，非倉庫回歸，issue #179 追蹤。
 - Weaviate Cloud：待使用者註冊沙箱並交付 WEAVIATE_URL／WEAVIATE_API_KEY，驗證工具 verify-weaviate-cloud.mjs 已備。
 - main 0f42bd94（PR #219 合併）推送 CI 已全綠結案（16 run 中 15 success，唯一 failure 即上述 VPS 既有紅燈）。
 

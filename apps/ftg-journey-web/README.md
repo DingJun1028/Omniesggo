@@ -149,7 +149,7 @@ node server.js      # 需 Node 22+（node:sqlite）
 ## 八、部署
 
 - **前端**：GitHub Pages → `journey.ftgtours.esggo.co`
-- **後端**：Oracle VPS（esggo-vps）→ `journey-api.ftgtours.esggo.co`，systemd + nginx + Let's Encrypt
+- **後端**：VPS（<VPS_INSTANCE>）→ `journey-api.ftgtours.esggo.co`，systemd + nginx + Let's Encrypt
 - 靜態資源（uploads/）由 nginx 直接服務
 
 ---

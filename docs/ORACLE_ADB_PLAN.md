@@ -114,8 +114,8 @@
 
 | 實例 | 用途 | 區域 | OCID | 狀態 | 連線 | 協作者 |
 |---|---|---|---|---|---|---|
-| **OmniUserRAG** | OA-Team 知識庫／RAG | ap-singapore-1 | `ocid1.autonomousdatabase.oc1.ap-singapore-1.anzwsljrkl3rykyabhb7gbnyoywlteaxfsnnjh43h6smzoz6maja5nvvzioa` | AVAILABLE（實測 2026-08-14） | `omniurag_high` (TCPS, thin) | OA-Team 萬能代理 |
-| **ESGGGO_TRANSLATE** | 萬能即時翻譯 5T 驗證與日誌 | ap-tokyo-1 | `ocid1.autonomousdatabase.oc1..Redacted` | RUNNING | `ESGGGO_TRANSLATE_low.adb.oraclecloud.com` | universal-translator |
+| **OmniUserRAG** | OA-Team 知識庫／RAG | ap-singapore-1 | `<RESOURCE_ID>` | AVAILABLE（實測 2026-08-14） | `omniurag_high` (TCPS, thin) | OA-Team 萬能代理 |
+| **ESGGGO_TRANSLATE** | 萬能即時翻譯 5T 驗證與日誌 | ap-tokyo-1 | `<RESOURCE_ID>` | RUNNING | `ESGGGO_TRANSLATE_low.adb.oraclecloud.com` | universal-translator |
 
 ### 8.2 兩實例的關係
 

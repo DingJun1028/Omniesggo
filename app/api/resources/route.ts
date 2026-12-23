@@ -349,13 +349,13 @@ export async function GET() {
     },
     {
       id: 'oracle-vps',
-      name: 'Oracle Cloud VPS',
+      name: 'VPS',
       icon: '☁️',
       type: 'compute',
-      provider: 'Oracle Cloud',
+      provider: '雲端供應商',
       tier: 'Always Free',
       status: 'healthy',
-      description: 'ARM Ampere A1，4C/24GB，10TB 出站流量',
+      description: 'ARM VPS，4C/24GB，10TB 出站流量',
       configKey: 'VPS_HOST',
     },
     {

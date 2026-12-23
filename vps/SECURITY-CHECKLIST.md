@@ -43,7 +43,7 @@ are called out.
 - [ ] `vps/deploy-after-merge.sh --dry-run` prints the full command sequence
       with no side effects — reviewed before the real run.
 - [ ] `vps/oci/check-prereqs.sh` passes (CLI tools + required env) before any
-      OCI Functions deploy.
+      供應商 Functions deploy.
 
 ## Incident pattern (what we fixed)
 - `app.listen('0.0.0.0')` + unauthenticated `/agent/*` = remote command queue

@@ -22,13 +22,13 @@
 
 ## 2. 多雲免費層角色分配
 
-### 2.1 Oracle Cloud Always Free（主營運平台）
+### 2.1 雲端供應商免費層（主營運平台）
 
 角色：主機房 / 邊界 / 備份 / 監控
 
 | 資源 | 免費額度 | ESGGO 使用方式 |
 |---|---|---|
-| ARM Ampere A1 | 2 OCPU / 12 GB | OA_VPS 主機 (esggo-core + gateway) |
+| ARM VPS | 2 OCPU / 12 GB | OA_VPS 主機 (esggo-core + gateway) |
 | Block Vol | 200 GB | 系統 + `.next` / node_modules |
 | Object Storage | 20 GB | `esggo-secret-backup` 加密備份 |
 | Autonomous DB | 2  instances × 20 GB | OMNI_DB 備用 / RAG 向量（規劃中） |
@@ -39,7 +39,7 @@
 與 esggo 連動：
 - `infra/vps/comms/keepalive.sh` → 保活防收割
 - `infra/vps/omni/sql/` → ADB schema 建表（已規劃）
-- OCI Vault → 存放 App Secret（不進 git）
+- 供應商 Vault → 存放 App Secret（不進 git）
 
 ---
 
@@ -144,11 +144,11 @@
 
 | 免費層 | ESGGO 模組 | 連動方式 | fallback 策略 |
 |---|---|---|---|
-| Oracle VPS | esggo-core / gateway | nginx → localhost:3000/8642 | 無 |
-| OCI Bastion | 維運入口 | bastion → 私網 22 | 公網 22 已關 |
-| OCI Vault | secrets | gateway/.env 讀取 | 本地 env fallback |
-| OCI Object | 加密備份 | gpg → scp → oci os put | 本地 tar.gz |
-| OCI ADB | RAG / vector（規劃） | oracledb thin mode | staying local SQLite |
+| VPS | esggo-core / gateway | nginx → localhost:3000/8642 | 無 |
+| 供應商 Bastion | 維運入口 | bastion → 私網 22 | 公網 22 已關 |
+| 供應商 Vault | secrets | gateway/.env 讀取 | 本地 env fallback |
+| 供應商 Object | 加密備份 | gpg → scp → oci os put | 本地 tar.gz |
+| 供應商 ADB | RAG / vector（規劃） | oracledb thin mode | staying local SQLite |
 | GCP Gemini | model-router | `provider: "gemini"` | CF / Groq / OpenRouter |
 | Firebase | Firestore cache | Admin SDK | memory cache |
 | Cloudflare AI | LLM 兜底 | `provider: "cloudflare"` | 本地 gemma |

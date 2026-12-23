@@ -653,7 +653,7 @@ function main() {
 
   console.log('\n[omni-factory] 5T 閘門通過 — 可對接現有 CD 佈署:');
   console.log('  gh workflow run deploy.yml   # Vercel');
-  console.log('  # Oracle VPS: 合併 main 後 deploy-oracle.yml');
+  console.log('  # VPS: 合併 main 後 deploy-oracle.yml');
   console.log(`[omni-factory] ✅ ${spec.id} 組裝完成`);
 }
 
