@@ -82,11 +82,12 @@ updates:
         update-types:
           - "version-update:semver-major"
       # 2026-10-31 決策（PR #125）：傳遞依賴更新失敗噪音治理。
-      # minimatch / postcss-selector-parser 為 tailwind 3.x + postcss 鏈之
+      # postcss-selector-parser 為 tailwind 3.x + postcss 鏈之
       # 傳遞依賴，被直接依賴鎖定版本範圍，Dependabot 版本求解必失敗
       # （每輪排程產生 failed run）。安全修補之正道為升級直接依賴
       # （tailwindcss 3.x patch / CSS 工具鏈），該路徑保持啟用不變。
-      - dependency-name: "minimatch"
+      # 2026-12-24（issue #376）：minimatch 已升 11.0.10 且無 open alert，
+      # 移除其全版本 ignore，避免未來 advisory 被忽略（all_versions_ignored）。
       - dependency-name: "postcss-selector-parser"
 
   # === npm/pnpm (oa-swarm) ===
