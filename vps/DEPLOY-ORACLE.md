@@ -205,6 +205,21 @@ docker compose -f docker-compose.prod.yml up -d --remove-orphans
 sudo /opt/scripts/esggo-autoupdate.sh
 ```
 
+> **既有安裝主機腳本遷移（一次性）**：上述更新不會動 `/opt/scripts`，舊安裝仍是
+> `oracle-keepalive.sh` 與舊 log，下方手動觸發／監控指令會找不到 `vps-keepalive.sh`。
+> 遷移前既有 cron 保活照常運作，不必先停；一次換名＋換 cron 條目即可：
+>
+> ```bash
+> sudo cp /opt/scripts/oracle-keepalive.sh /opt/scripts/vps-keepalive.sh
+> sudo chmod +x /opt/scripts/vps-keepalive.sh
+> # 腳本內 LOG 若仍指向舊 log，一併改為新路徑（舊 log 保留不刪）
+> sudo sed -i 's|/var/log/oracle-keepalive.log|/var/log/vps-keepalive.log|' /opt/scripts/vps-keepalive.sh
+> (crontab -l 2>/dev/null | grep -v "oracle-keepalive" | grep -v "vps-keepalive"; echo "*/5 * * * * /opt/scripts/vps-keepalive.sh") | crontab -
+> crontab -l | grep keepalive
+> ```
+>
+> 全新安裝由 `setup-oracle-vps.sh` 的 `setup_keepalive` 直接產生新名腳本與 cron，無需此步。
+
 ### 備份與還原
 
 ```bash

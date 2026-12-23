@@ -5,6 +5,7 @@
 // ============================================================
 
 const { program } = await import('commander');
+const { summonEnv } = await import('./summon-host.mjs');
 
 program
   .name('esggo')
@@ -196,7 +197,7 @@ program
   .description('OA-Summon — 招喚 OmniAgent 神聖儀式（含真實閘道探活）')
   .option('-s, --soul <name>', '靈魂名稱', 'JunAiKey')
   .option('-k, --key <name>', '元鑰名稱', '萬能元鑰')
-  .option('-h, --host <host>', 'VPS 主機', process.env.VPS_HOST || '')
+  .option('-h, --host <host>', 'VPS 主機（未指定時讀 VPS_HOST 環境變數）')
   .option('-p, --port <port>', 'VPS 端口', '8042')
   .option('--gateway <url>', '直接指定閘道 /status 端點')
   .option('--no-verify', '跳過實際探活（純模擬）')
@@ -205,11 +206,7 @@ program
     const { spawnSync } = await import('node:child_process');
     const { fileURLToPath } = await import('node:url');
     const { dirname } = await import('node:path');
-    const env = { ...process.env };
-    env.OA_SOUL = opts.soul;
-    env.OA_KEY = opts.key;
-    env.OA_HOST = opts.host;
-    env.OA_PORT = String(opts.port);
+    const env = summonEnv(process.env, opts);
     if (opts.gateway) env.OA_GATEWAY = opts.gateway;
     if (!opts.verify) env.OA_NO_VERIFY = '1';
     if (opts.core) env.OA_CORE = '1';

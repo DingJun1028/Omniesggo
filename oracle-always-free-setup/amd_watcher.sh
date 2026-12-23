@@ -10,6 +10,10 @@ AD="${AVAILABILITY_DOMAIN:?部署需自填}"
 SUB="${SUB:?部署需自填}"
 # x86_64 image required for AMD E2.1.Micro (ARM Ubuntu image is NOT compatible)
 IMG="${IMG:?部署需自填}"
+# 父 shell 先驗證必填設定：命令替換內的 ${…:?} 只中止子 shell，|| true 會吞掉失敗而空轉重試
+REGION="${VPS_REGION:?部署需自填}"
+SHAPE="${VPS_SHAPE:?部署需自填}"
+INSTANCE="${VPS_INSTANCE:?部署需自填}"
 # oci.exe is a native Windows binary -> needs native (C:\...) paths, not MSYS (/c/...)
 case "$HOME" in
   /??*) KEY="$(cygpath -w "$HOME/.ssh/esggo_original.pub" 2>/dev/null || echo "C:/Users/dingj/.ssh/esggo_original.pub")" ;;
@@ -27,11 +31,11 @@ i=$START
 while (( i <= MAX )); do
   echo "[$(date -u +%FT%TZ)] attempt $i: launching AMD E2.1.Micro" >> "$LOG"
   OUT=$(oci compute instance launch \
-    --compartment-id "$T" --region "${VPS_REGION:?部署需自填}" \
-    --availability-domain "$AD" --shape "${VPS_SHAPE:?部署需自填}" \
+    --compartment-id "$T" --region "$REGION" \
+    --availability-domain "$AD" --shape "$SHAPE" \
     --subnet-id "$SUB" --image-id "$IMG" \
     --ssh-authorized-keys-file "$KEY" \
-    --assign-public-ip true --display-name "${VPS_INSTANCE:?部署需自填}" \
+    --assign-public-ip true --display-name "$INSTANCE" \
     --output json 2>&1) || true
 
   if echo "$OUT" | grep -q '"id"'; then

@@ -60,12 +60,14 @@ echo "[2/6] 佈建 AMD E2.1.Micro (Always-Free x86, 常態性 Out-of-host-capaci
 if [ "$AMD_COUNT" -gt 0 ]; then
   echo "  -> 已存在 AMD 實例，跳過"
 else
+  # 父 shell 先驗證：命令替換內的 ${…:?} 只中止子 shell，|| true 會吞掉失敗並續跑後續佈建
+  : "${VPS_SHAPE:?部署需自填}"
   attempt=0; max=30
   until [ "$attempt" -ge "$max" ]; do
     attempt=$((attempt+1))
     OUT=$(oci compute instance launch \
       --compartment-id "$COMPARTMENT_OCID" --region "$REGION" \
-      --availability-domain "$AD" --shape "${VPS_SHAPE:?部署需自填}" \
+      --availability-domain "$AD" --shape "$VPS_SHAPE" \
       --subnet-id "$SUBNET_ID" --image-id "$AMD_IMAGE" \
       --ssh-authorized-keys-file "$SSH_KEY" \
       --assign-public-ip true --display-name "${PREFIX}-amd-01" \
@@ -147,16 +149,18 @@ EOF
 echo "  -> keep-alive 腳本已生成於 /tmp/keepalive.sh (請 scp 至各 ARM 並加入 crontab: */9 * * * *)"
 
 # 寫入不可變 inventory (Trustworthy: 類 Object.freeze)
+# arm_instance_a/b、reserved_ip 由部署環境變數 ARM_INSTANCE_A/B、RESERVED_IP（或 VPS_HOST）填入實際值，
+# 只寫入本機 runtime inventory，不回寫倉庫；未提供時留空，不寫佔位字串冒充識別值
 cat > "$INVENTORY" <<INV
 {
   "generated": "$(date -u +%FT%TZ)",
   "region": "$REGION",
   "tenancy": "$TENANCY_OCID",
   "resources": {
-    "arm_instance_a": "<RESOURCE_ID>",
-    "arm_instance_b": "<RESOURCE_ID>",
+    "arm_instance_a": "${ARM_INSTANCE_A:-}",
+    "arm_instance_b": "${ARM_INSTANCE_B:-}",
     "autonomous_database": "AVAILABLE",
-    "reserved_ip": "<VPS_HOST>",
+    "reserved_ip": "${RESERVED_IP:-${VPS_HOST:-}}",
     "load_balancer": "ACTIVE"
   },
   "free_tier_quotas": {
@@ -174,4 +178,4 @@ echo ""
 echo "=== 佈建完成 (免費層 永久不過期架構) ==="
 echo "  下一步: 1) scp /tmp/keepalive.sh 至兩台 ARM 並設 crontab"
 echo "          2) 等待 AMD 重試迴圈成功 (或後續重跑本腳本)"
-echo "          3) Cloudflare DNS: oa.esggo.co -> <VPS_HOST> (已存在, DNS:Edit token 已驗證)"
+echo "          3) Cloudflare DNS: oa.esggo.co -> ${RESERVED_IP:-${VPS_HOST:-部署需自填}}"
