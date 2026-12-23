@@ -128,6 +128,10 @@ export default defineConfig({
       // 由該套件自己的 project（cwd = apps/ftg-tours-website、happy-dom + vitest.setup.js）
       // 執行，覆蓋率不減。
       'apps/ftg-tours-website/src/tests/**',
+      // packages/cli summon host 測試以 Node 內建 test runner (node:test) 撰寫，非 vitest
+      // 套件：被根 vitest 抓取時報 "No test suite found in file"。
+      // 由 packages/cli 自身的 `pnpm test` (= node --test src/summon-host.test.mjs) 執行，覆蓋率不減。
+      'packages/cli/src/summon-host.test.mjs',
     ],
   },
   resolve: {

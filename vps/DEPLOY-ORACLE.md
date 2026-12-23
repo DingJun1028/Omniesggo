@@ -214,8 +214,10 @@ sudo /opt/scripts/esggo-autoupdate.sh
 > sudo chmod +x /opt/scripts/vps-keepalive.sh
 > # 腳本內 LOG 若仍指向舊 log，一併改為新路徑（舊 log 保留不刪）
 > sudo sed -i 's|/var/log/oracle-keepalive.log|/var/log/vps-keepalive.log|' /opt/scripts/vps-keepalive.sh
-> (crontab -l 2>/dev/null | grep -v "oracle-keepalive" | grep -v "vps-keepalive"; echo "*/5 * * * * /opt/scripts/vps-keepalive.sh") | crontab -
-> crontab -l | grep keepalive
+> # 舊 job 在 root 的 crontab，須明示讀寫 root 的；過濾只比對保活腳本路徑本身，
+> # 不刪含 keepalive 字樣的其他監控 job
+> (sudo crontab -l 2>/dev/null | grep -vE '/opt/scripts/(oracle|vps)-keepalive\.sh([[:space:]]|$)'; echo "*/5 * * * * /opt/scripts/vps-keepalive.sh") | sudo crontab -
+> sudo crontab -l | grep keepalive
 > ```
 >
 > 全新安裝由 `setup-oracle-vps.sh` 的 `setup_keepalive` 直接產生新名腳本與 cron，無需此步。
