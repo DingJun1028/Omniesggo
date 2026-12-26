@@ -8,6 +8,7 @@
 
 import { NextResponse } from 'next/server';
 import { ncbQuery } from '@lib/ncb-utils';
+import { requireAuth } from '@/lib/route-auth';
 
 export const runtime = 'nodejs';
 
@@ -38,7 +39,10 @@ function isNcbdbConfigured(): boolean {
   return !!process.env.NCB_API_KEY;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Route-layer auth（縱深防禦）：不依賴 middleware 前綴清單涵蓋本路徑。
+  const auth = await requireAuth(request);
+  if ('response' in auth) return auth.response;
   try {
     if (isNcbdbConfigured()) {
       const rows = await ncbQuery<ResourceRow[]>({
@@ -56,6 +60,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAuth(request);
+  if ('response' in auth) return auth.response;
   try {
     const payload = (await request.json()) as Partial<ResourceRow>;
     const title = typeof payload.title === 'string' ? payload.title.trim() : '';
@@ -91,6 +97,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireAuth(request);
+  if ('response' in auth) return auth.response;
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

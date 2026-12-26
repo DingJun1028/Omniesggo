@@ -16,7 +16,7 @@
     "test:all": "npm run test && npm run test:dist && npm run typecheck:surface"
   },
   "devDependencies": {
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   },
   "dependencies": {
