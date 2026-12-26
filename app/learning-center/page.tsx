@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/AuthProvider';
 import { useState, useEffect } from 'react';
 import { signOut } from '@/lib/auth';
+import { authFetch } from '@/lib/auth-fetch';
 import { OmniCard, OmniCardContent, OmniCardHeader, OmniCardTitle } from '@/components/omni-base/OmniCard';
 import { OmniButton } from '@/components/omni-base/OmniButton';
 import { LogOut, User as UserIcon, BookOpen, CloudUpload, Image as ImageIcon, CalendarCheck, HelpCircle, Star, ExternalLink, Trash2 } from 'lucide-react';
@@ -135,7 +136,7 @@ export default function LearningCenterPage() {
   useEffect(() => {
     if (!user) return;
     let canceled = false;
-    fetch('/api/admin/resources')
+    authFetch('/api/admin/resources')
       .then((r) => r.json())
       .then((data) => {
         if (!canceled && data?.ok) setResources(data.rows ?? []);
@@ -263,7 +264,7 @@ function ResourceForm({ t, onSaved }: { t: (key: string) => string; onSaved: (ro
       if (!btn) return;
       const id = btn.getAttribute('data-id');
       if (!id) return;
-      const res = await fetch('/api/admin/resources?id=' + encodeURIComponent(id), { method: 'DELETE' });
+      const res = await authFetch('/api/admin/resources?id=' + encodeURIComponent(id), { method: 'DELETE' });
       const data = await res.json();
       if (data?.ok) {
         btn.closest('div')?.remove();
