@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/route-auth';
 
 type SurveyRow = {
   id?: string;
@@ -37,7 +38,10 @@ function deleteMemoryRow(id: string): boolean {
   return true;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Route-layer auth（縱深防禦）：不依賴 middleware 前綴清單涵蓋本路徑。
+  const auth = await requireAuth(request);
+  if ('response' in auth) return auth.response;
   try {
     const backend = (process.env.SURVEY_BACKEND || '').trim().toLowerCase();
     if (backend === 'firebase') {
@@ -62,6 +66,8 @@ export async function GET() {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireAuth(request);
+  if ('response' in auth) return auth.response;
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
