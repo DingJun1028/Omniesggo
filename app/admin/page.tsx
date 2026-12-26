@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/AuthProvider';
 import { useState, useEffect, useCallback } from 'react';
 import { signOut } from '@/lib/auth';
+import { authFetch } from '@/lib/auth-fetch';
 
 type ResourceItem = { id?: string; title: string; category?: string; url?: string };
 type SurveyRow = {
@@ -30,10 +31,10 @@ export default function AdminPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/surveys');
+      const res = await authFetch('/api/admin/surveys');
       const data = await res.json();
       if (data?.ok) setSurveys(data.rows ?? []);
-      else setError(data?.message || 'Failed to load surveys');
+      else setError(data?.message || data?.error || 'Failed to load surveys');
     } catch (e) {
       setError('Network error');
     } finally {
@@ -43,7 +44,7 @@ export default function AdminPage() {
 
   const loadResources = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/resources');
+      const res = await authFetch('/api/admin/resources');
       const data = await res.json();
       if (data?.ok) setResources(data.rows ?? []);
     } catch {}
@@ -57,14 +58,14 @@ export default function AdminPage() {
 
   const deleteSurvey = async (id?: string) => {
     if (!id) return;
-    const res = await fetch('/api/admin/surveys?id=' + encodeURIComponent(id), { method: 'DELETE' });
+    const res = await authFetch('/api/admin/surveys?id=' + encodeURIComponent(id), { method: 'DELETE' });
     const data = await res.json();
     if (data?.ok) setSurveys((prev) => prev.filter((s) => s.id !== id));
   };
 
   const deleteResource = async (id?: string) => {
     if (!id) return;
-    const res = await fetch('/api/admin/resources?id=' + encodeURIComponent(id), { method: 'DELETE' });
+    const res = await authFetch('/api/admin/resources?id=' + encodeURIComponent(id), { method: 'DELETE' });
     const data = await res.json();
     if (data?.ok) setResources((prev) => prev.filter((r) => r.id !== id));
   };

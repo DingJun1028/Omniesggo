@@ -12,6 +12,15 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  isProtectedApiRoute,
+  isPublicRoute,
+  isVerifiedIdentityFallbackRoute,
+  requireAuth,
+  stripIdentityHeaders,
+  verifyRequestUser,
+  withVerifiedIdentity,
+} from './lib/route-auth';
 
 // ─── Configuration ──────────────────────────────────────────────────
 
@@ -23,27 +32,9 @@ const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS ?? '')
 const RATE_LIMIT_WINDOW = 60; // seconds
 const RATE_LIMIT_MAX = process.env.NODE_ENV === 'production' ? 100 : 1000;
 
-// Routes that skip authentication entirely
-const PUBLIC_ROUTES: readonly string[] = [
-  '/api/healthz',
-  '/api/health',
-  '/api/health/metrics',
-  '/api/evidence-upload',
-  '/_next/',
-  '/favicon.ico',
-  '/assets/',
-  '/public/',
-];
-
-// Routes that require Firebase token verification
-const PROTECTED_API_PREFIXES: readonly string[] = [
-  '/api/delegation',
-  '/api/esg-report',
-  '/api/sustain-write',
-  '/api/evidence',
-  '/api/zkp',
-  '/api/omni-agent',
-];
+// 路由分類（公開／受保護前綴）正典在 src/lib/route-auth.ts，
+// middleware 與 route-layer guard 共用同一清單，避免兩處漂移。
+// 本次新增 '/api/admin' 至受保護前綴（過去 admin route 完全未受保護）。
 
 // ─── Security Headers ───────────────────────────────────────────────
 
@@ -157,72 +148,8 @@ function cleanupRateLimitStore() {
   }
 }
 
-// ─── Token Verification (Edge-safe: Web Crypto + jose, 本地模式, 無 GCP 依賴) ────
-
-const LOCAL_JWT_SECRET = process.env.LOCAL_JWT_SECRET;
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? 'esggo';
-
-// 保留 GCP x509 端點作為選用相容 (設 USE_GCP_JWT=true 才啟用), 預設關閉以移除 GCP 依賴
-const USE_GCP_JWT = process.env.USE_GCP_JWT === 'true';
-const FIREBASE_X509_URL =
-  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
-
-let cachedKeys: Array<{ kid: string; pem: string }> | null = null;
-let keysFetchedAt = 0;
-
-async function getFirebaseKeys(): Promise<Array<{ kid: string; pem: string }>> {
-  if (!USE_GCP_JWT) return []; // 本地模式不 fetch GCP
-  const now = Date.now();
-  if (cachedKeys && now - keysFetchedAt < 3_600_000) return cachedKeys;
-  const res = await fetch(FIREBASE_X509_URL, { cache: 'no-store' });
-  if (!res.ok) return cachedKeys ?? [];
-  const certs: Record<string, string> = await res.json();
-  cachedKeys = Object.entries(certs).map(([kid, pem]) => ({ kid, pem }));
-  keysFetchedAt = now;
-  return cachedKeys;
-}
-
-async function verifyFirebaseToken(
-  token: string
-): Promise<DecodedUser | null> {
-  const { jwtVerify, importX509, decodeProtectedHeader, importHmacKey } = await import('jose');
-
-  // 1. 本地模式優先: HS256 + LOCAL_JWT_SECRET (完全無 GCP 依賴)
-  if (LOCAL_JWT_SECRET) {
-    try {
-      const key = await importHmacKey(LOCAL_JWT_SECRET, 'HS256');
-      const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
-      return { uid: String(payload.sub ?? ''), email: payload.email as string | undefined };
-    } catch {
-      return null;
-    }
-  }
-
-  // 2. 選用 GCP 相容 (需 USE_GCP_JWT=true)
-  if (!USE_GCP_JWT) return null;
-  try {
-    const header = decodeProtectedHeader(token);
-    const keys = await getFirebaseKeys();
-    const key = header.kid ? keys.find((k) => k.kid === header.kid) : keys[0];
-    if (!key) return null;
-    const publicKey = await importX509(key.pem, 'RS256');
-    const { payload } = await jwtVerify(token, publicKey, {
-      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
-      audience: FIREBASE_PROJECT_ID,
-    });
-    return { uid: String(payload.sub ?? ''), email: payload.email as string | undefined };
-  } catch {
-    return null;
-  }
-}
-
-function getRoleFromClaims(claims: Record<string, unknown>): string | null {
-  const value = claims['role'];
-  if (value === 'student' || value === 'TA' || value === 'admin') {
-    return value;
-  }
-  return null;
-}
+// Token 驗證已下沉至 src/lib/route-auth.ts（requireAuth），
+// middleware 與 route handler 共用；claims 異常永不 throw、fail-closed。
 
 // ─── Middleware Entry ────────────────────────────────────────────────
 
@@ -236,9 +163,11 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── Public routes — skip auth, still apply headers ──
-  const isPublic = PUBLIC_ROUTES.some((p) => pathname.startsWith(p));
-  if (isPublic) {
-    const response = NextResponse.next();
+  // 公開路徑亦移除 client 自帶身分 header，防偽造 X-User-Id/X-Auth-Role。
+  if (isPublicRoute(pathname)) {
+    const response = NextResponse.next({
+      request: { headers: stripIdentityHeaders(request.headers) },
+    });
     return handleCors(request, applySecurityHeaders(response));
   }
 
@@ -257,39 +186,46 @@ export async function middleware(request: NextRequest) {
     );
   }
 
-  // ── Protected API routes — verify Firebase token ──
-  const isProtectedApi = PROTECTED_API_PREFIXES.some((p) => pathname.startsWith(p));
-
-  if (isProtectedApi) {
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
-
-    if (!token) {
-      return applySecurityHeaders(
-        NextResponse.json({ error: 'Missing authorization token' }, { status: 401 })
-      );
+  // ── Protected API routes — verify token（與 route layer 共用 requireAuth）──
+  if (isProtectedApiRoute(pathname)) {
+    const auth = await requireAuth(request);
+    if ('response' in auth) {
+      // auth 失敗回應亦套 CORS，否則瀏覽器無法把 401 暴露給呼叫端
+      //（preflight 有 CORS、實際請求 401 無 CORS 的不一致）。
+      return handleCors(request, applySecurityHeaders(auth.response));
     }
 
-    const user = await verifyFirebaseToken(token);
-    if (!user) {
-      return applySecurityHeaders(
-        NextResponse.json({ error: 'Invalid or expired token' }, { status: 401 })
-      );
-    }
-
-    const role = getRoleFromClaims(user.claims);
-
-    // Inject user info into headers for downstream route handlers
-    const response = NextResponse.next();
-    response.headers.set('X-User-Id', user.uid);
-    if (user.email) response.headers.set('X-User-Email', user.email);
-    if (role) response.headers.set('X-Auth-Role', role);
+    // 已驗證身分寫入 request headers 供下游 handler 讀取
+    // （舊實作寫在 response headers，handler 讀不到；且未清除偽造值）。
+    const response = NextResponse.next({
+      request: { headers: withVerifiedIdentity(request, auth.user) },
+    });
     response.headers.set('X-RateLimit-Remaining', String(remaining));
     return handleCors(request, applySecurityHeaders(response));
   }
 
-  // ── All other routes — pass through with headers ──
-  const response = NextResponse.next();
+  // ── 身分 fallback 路由（memory POST/DELETE、cron POST）──
+  // handler 未設服務金鑰時以 x-user-id 為身分依據；清除偽造 header 後
+  // 須驗證 Bearer token 並只轉發已驗證身分，否則 fallback 失效。
+  // 驗證失敗不直接拒絕：x-memory-key／x-cron-secret／cron Bearer
+  // secret 等服務金鑰路徑原樣交 handler 判定（Authorization 保留）。
+  if (isVerifiedIdentityFallbackRoute(pathname, request.method)) {
+    const user = await verifyRequestUser(request);
+    const response = NextResponse.next({
+      request: {
+        headers: user
+          ? withVerifiedIdentity(request, user)
+          : stripIdentityHeaders(request.headers),
+      },
+    });
+    response.headers.set('X-RateLimit-Remaining', String(remaining));
+    return handleCors(request, applySecurityHeaders(response));
+  }
+
+  // ── All other routes — pass through（移除偽造身分 header）──
+  const response = NextResponse.next({
+    request: { headers: stripIdentityHeaders(request.headers) },
+  });
   response.headers.set('X-RateLimit-Remaining', String(remaining));
   return handleCors(request, applySecurityHeaders(response));
 }
