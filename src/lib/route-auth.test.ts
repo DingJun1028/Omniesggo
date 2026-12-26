@@ -2,16 +2,20 @@
  * Route-layer auth guard — 未授權拒絕、claims 異常不 throw、公開路徑不誤擋。
  * 以本地 HS256 測試密鑰簽發 token（非真實密鑰，僅測試用）。
  */
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { SignJWT } from 'jose';
 import {
+  encodeIdentityHeaderValue,
   getRoleFromClaims,
   isProtectedApiRoute,
   isPublicRoute,
+  isVerifiedIdentityFallbackRoute,
   matchesRoutePrefix,
   requireAuth,
   stripIdentityHeaders,
   verifyAuthToken,
+  verifyRequestUser,
+  withVerifiedIdentity,
 } from './route-auth';
 
 const TEST_SECRET = 'route-auth-test-secret-not-a-real-key';
@@ -30,12 +34,23 @@ function req(headers: Record<string, string> = {}) {
 
 describe('route-auth', () => {
   const ORIGINAL = process.env.LOCAL_JWT_SECRET;
+  const ORIGINAL_SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const ORIGINAL_SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   beforeAll(() => {
     process.env.LOCAL_JWT_SECRET = TEST_SECRET;
+    // 隔離既有登入驗證路徑，避免測試打到真實 Supabase（個別案例自行設定）
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   });
   afterAll(() => {
     if (ORIGINAL === undefined) delete process.env.LOCAL_JWT_SECRET;
     else process.env.LOCAL_JWT_SECRET = ORIGINAL;
+    if (ORIGINAL_SUPABASE_URL === undefined)
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = ORIGINAL_SUPABASE_URL;
+    if (ORIGINAL_SUPABASE_ANON === undefined)
+      delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = ORIGINAL_SUPABASE_ANON;
   });
 
   it('未授權：缺 token → 401', async () => {
@@ -108,5 +123,91 @@ describe('route-auth', () => {
     expect(cleaned.get('x-user-id')).toBeNull();
     expect(cleaned.get('x-auth-role')).toBeNull();
     expect(cleaned.get('x-keep')).toBe('1');
+  });
+
+  it('非 ASCII 身分 header 安全編碼不 throw', () => {
+    const headers = withVerifiedIdentity(req({ 'x-user-id': 'spoofed' }), {
+      uid: '用戶一',
+      email: '用戶@example.com',
+      role: 'admin',
+      claims: {},
+    });
+    expect(headers.get('x-user-id')).toBe(encodeURIComponent('用戶一'));
+    expect(decodeURIComponent(headers.get('x-user-id') ?? '')).toBe('用戶一');
+    expect(headers.get('x-user-email')).toBe(
+      encodeURIComponent('用戶@example.com')
+    );
+    // 純 ASCII 原樣保留、換行被編碼不 throw
+    expect(encodeIdentityHeaderValue('u1')).toBe('u1');
+    expect(encodeIdentityHeaderValue('a\nb')).toBe('a%0Ab');
+  });
+
+  it('非 ASCII sub 的有效 token 放行且身分可轉發', async () => {
+    const token = await sign({ sub: '用戶一' });
+    const user = await verifyRequestUser(
+      req({ Authorization: `Bearer ${token}` })
+    );
+    expect(user?.uid).toBe('用戶一');
+    expect(() =>
+      withVerifiedIdentity(req(), user as NonNullable<typeof user>)
+    ).not.toThrow();
+  });
+
+  it('身分 fallback 路由分類：memory POST/DELETE、cron POST', () => {
+    expect(isVerifiedIdentityFallbackRoute('/api/memory', 'POST')).toBe(true);
+    expect(isVerifiedIdentityFallbackRoute('/api/memory', 'DELETE')).toBe(true);
+    expect(isVerifiedIdentityFallbackRoute('/api/memory', 'GET')).toBe(false);
+    expect(isVerifiedIdentityFallbackRoute('/api/cron', 'POST')).toBe(true);
+    expect(isVerifiedIdentityFallbackRoute('/api/cron', 'GET')).toBe(false);
+    expect(isVerifiedIdentityFallbackRoute('/api/memoryXYZ', 'POST')).toBe(false);
+    expect(isVerifiedIdentityFallbackRoute('/api/admin/surveys', 'POST')).toBe(false);
+  });
+
+  it('既有登入：Supabase access token 經 Auth API 驗證放行', async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        id: 'sb-user-1',
+        email: 'admin@example.com',
+        app_metadata: { role: 'admin' },
+        user_metadata: { role: 'student' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const user = await verifyAuthToken('aaa.bbb.ccc');
+      expect(user?.uid).toBe('sb-user-1');
+      expect(user?.role).toBe('admin');
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://example.supabase.co/auth/v1/user',
+        expect.objectContaining({
+          headers: {
+            apikey: 'test-anon-key',
+            Authorization: 'Bearer aaa.bbb.ccc',
+          },
+        })
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    }
+  });
+
+  it('既有登入：Supabase 拒絕 token → null（fail-closed）', async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('unauthorized', { status: 401 }))
+    );
+    try {
+      await expect(verifyAuthToken('ddd.eee.fff')).resolves.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    }
   });
 });

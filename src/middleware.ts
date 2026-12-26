@@ -15,8 +15,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   isProtectedApiRoute,
   isPublicRoute,
+  isVerifiedIdentityFallbackRoute,
   requireAuth,
   stripIdentityHeaders,
+  verifyRequestUser,
   withVerifiedIdentity,
 } from './lib/route-auth';
 
@@ -188,13 +190,33 @@ export async function middleware(request: NextRequest) {
   if (isProtectedApiRoute(pathname)) {
     const auth = await requireAuth(request);
     if ('response' in auth) {
-      return applySecurityHeaders(auth.response);
+      // auth 失敗回應亦套 CORS，否則瀏覽器無法把 401 暴露給呼叫端
+      //（preflight 有 CORS、實際請求 401 無 CORS 的不一致）。
+      return handleCors(request, applySecurityHeaders(auth.response));
     }
 
     // 已驗證身分寫入 request headers 供下游 handler 讀取
     // （舊實作寫在 response headers，handler 讀不到；且未清除偽造值）。
     const response = NextResponse.next({
       request: { headers: withVerifiedIdentity(request, auth.user) },
+    });
+    response.headers.set('X-RateLimit-Remaining', String(remaining));
+    return handleCors(request, applySecurityHeaders(response));
+  }
+
+  // ── 身分 fallback 路由（memory POST/DELETE、cron POST）──
+  // handler 未設服務金鑰時以 x-user-id 為身分依據；清除偽造 header 後
+  // 須驗證 Bearer token 並只轉發已驗證身分，否則 fallback 失效。
+  // 驗證失敗不直接拒絕：x-memory-key／x-cron-secret／cron Bearer
+  // secret 等服務金鑰路徑原樣交 handler 判定（Authorization 保留）。
+  if (isVerifiedIdentityFallbackRoute(pathname, request.method)) {
+    const user = await verifyRequestUser(request);
+    const response = NextResponse.next({
+      request: {
+        headers: user
+          ? withVerifiedIdentity(request, user)
+          : stripIdentityHeaders(request.headers),
+      },
     });
     response.headers.set('X-RateLimit-Remaining', String(remaining));
     return handleCors(request, applySecurityHeaders(response));

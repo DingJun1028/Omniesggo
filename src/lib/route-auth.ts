@@ -81,6 +81,26 @@ export function isProtectedApiRoute(pathname: string): boolean {
   return PROTECTED_API_PREFIXES.some((p) => matchesRoutePrefix(pathname, p));
 }
 
+/**
+ * 身分 fallback 路由：handler 在未設定服務金鑰（MEMORY_API_KEY／
+ * CRON_SECRET）時改以 x-user-id 作為身分依據。middleware 清除偽造
+ * 身分 header 後，必須為這些路徑驗證 Bearer token 並只轉發已驗證
+ * 身分，否則 fallback 路徑失效；服務金鑰路徑（x-memory-key／
+ * x-cron-secret／cron Bearer secret）不受影響、原樣放行給 handler。
+ */
+export function isVerifiedIdentityFallbackRoute(
+  pathname: string,
+  method: string
+): boolean {
+  if (matchesRoutePrefix(pathname, '/api/memory')) {
+    return method === 'POST' || method === 'DELETE';
+  }
+  if (matchesRoutePrefix(pathname, '/api/cron')) {
+    return method === 'POST';
+  }
+  return false;
+}
+
 // ─── Claims（永不 throw）─────────────────────────────────────────────
 
 /**
@@ -131,8 +151,57 @@ function toAuthUser(payload: Record<string, unknown>): AuthUser | null {
 }
 
 /**
+ * 既有登入機制（Supabase Auth，src/lib/auth.ts）簽發的 access token
+ * 驗證：以 Supabase Auth API 確認 token 對應的 user（不需在本機保存
+ * 簽章密鑰，anon key 為公開值）。未設定 Supabase 公開 env 時回 null。
+ * role 僅採信 app_metadata（使用者不可自行竄改），不採 user_metadata。
+ */
+async function verifySupabaseToken(token: string): Promise<AuthUser | null> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey) return null;
+  // 僅 JWT 形狀 token 才送 Supabase 驗證：cron Bearer secret 等非 JWT
+  // 服務憑證不得被轉送至 Auth API。
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
+    return null;
+  }
+  try {
+    const res = await fetch(
+      `${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`,
+      {
+        headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(3000),
+      }
+    );
+    if (!res.ok) return null;
+    const data: unknown = await res.json();
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const record = data as Record<string, unknown>;
+    const uid = typeof record.id === 'string' ? record.id : '';
+    if (!uid) return null;
+    const appMetadata =
+      record.app_metadata &&
+      typeof record.app_metadata === 'object' &&
+      !Array.isArray(record.app_metadata)
+        ? (record.app_metadata as Record<string, unknown>)
+        : {};
+    const email = typeof record.email === 'string' ? record.email : undefined;
+    return {
+      uid,
+      email,
+      role: getRoleFromClaims(appMetadata),
+      claims: { sub: uid, email, role: appMetadata.role },
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * 驗證 Bearer token。任何失敗（格式、簽章、過期、claims 異常、
  * 驗證器例外、未設定驗證方式）一律回 null，永不 throw。
+ * 驗證順序：本地 HS256 → Supabase Auth（既有登入）→ GCP（選用）。
  */
 export async function verifyAuthToken(token: string): Promise<AuthUser | null> {
   try {
@@ -147,13 +216,20 @@ export async function verifyAuthToken(token: string): Promise<AuthUser | null> {
         // 本地 HS256 驗證恆 throw→401）；HS256 金鑰直接以 Uint8Array 傳入。
         const key = new TextEncoder().encode(localSecret);
         const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
-        return toAuthUser(payload as Record<string, unknown>);
+        const localUser = toAuthUser(payload as Record<string, unknown>);
+        if (localUser) return localUser;
       } catch {
-        return null;
+        // 本地驗證失敗不直接拒絕：token 可能來自既有 Supabase 登入，
+        // 續走下方驗證；全部失敗才回 null（fail-closed 不變）。
       }
     }
 
-    // 2. 選用 GCP 相容 (需 USE_GCP_JWT=true)
+    // 2. 既有登入機制：Supabase Auth access token（admin 頁面等前端
+    //    以 supabase.auth.getSession() 取得後帶 Authorization 呼叫）。
+    const supabaseUser = await verifySupabaseToken(token);
+    if (supabaseUser) return supabaseUser;
+
+    // 3. 選用 GCP 相容 (需 USE_GCP_JWT=true)
     if (process.env.USE_GCP_JWT !== 'true') return null;
     const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? 'esggo';
     const header = decodeProtectedHeader(token);
@@ -172,6 +248,24 @@ export async function verifyAuthToken(token: string): Promise<AuthUser | null> {
 }
 
 // ─── Route-layer guard ───────────────────────────────────────────────
+
+/**
+ * 從 request 的 Bearer token 取已驗證身分；缺 token／驗證失敗回 null，
+ * 永不 throw。供 middleware 身分 fallback 路由轉發已驗證身分使用
+ *（該處不直接拒絕請求，服務金鑰路徑仍交 handler 判定）。
+ */
+export async function verifyRequestUser(
+  request: Request
+): Promise<AuthUser | null> {
+  try {
+    const authHeader = request.headers.get('Authorization');
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!token) return null;
+    return await verifyAuthToken(token);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Route handler 第一行呼叫。未授權回 401、role 不符回 403，
@@ -236,11 +330,37 @@ export function stripIdentityHeaders(headers: Headers): Headers {
  * 已驗證身分寫入「request」headers 供下游 handler 讀取。
  * 舊實作寫在 NextResponse.next() 的 response headers 上，
  * handler 從 request.headers 讀不到，等同未轉發。
+ * 身分值先經 encodeIdentityHeaderValue 安全編碼，非 ASCII 不 throw。
  */
+/**
+ * Header 安全編碼：HTTP header 值只能含可見 ASCII，非 ASCII（如中文
+ * sub）或控制字元（換行）直接 Headers.set 會 throw TypeError。
+ * 純可見 ASCII 原樣保留（既有 handler 讀值不變）；其餘以
+ * encodeURIComponent percent-encode，下游需要原文時 decodeURIComponent
+ * 還原。永不 throw（encodeURIComponent 對 lone surrogate 會 throw，
+ * 該情形降級為逐碼點 percent-encode）。
+ */
+export function encodeIdentityHeaderValue(value: string): string {
+  if (/^[\x21-\x7E]+$/.test(value)) return value;
+  try {
+    return encodeURIComponent(value);
+  } catch {
+    return Array.from(value)
+      .map((ch) =>
+        /^[\x21-\x7E]$/.test(ch)
+          ? ch
+          : Array.from(new TextEncoder().encode(ch))
+              .map((b) => `%${b.toString(16).toUpperCase().padStart(2, '0')}`)
+              .join('')
+      )
+      .join('');
+  }
+}
+
 export function withVerifiedIdentity(request: Request, user: AuthUser): Headers {
   const headers = stripIdentityHeaders(request.headers);
-  headers.set('x-user-id', user.uid);
-  if (user.email) headers.set('x-user-email', user.email);
-  if (user.role) headers.set('x-auth-role', user.role);
+  headers.set('x-user-id', encodeIdentityHeaderValue(user.uid));
+  if (user.email) headers.set('x-user-email', encodeIdentityHeaderValue(user.email));
+  if (user.role) headers.set('x-auth-role', encodeIdentityHeaderValue(user.role));
   return headers;
 }

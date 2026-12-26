@@ -3,6 +3,25 @@
 import { useAuth } from '@/components/AuthProvider';
 import { useState, useEffect, useCallback } from 'react';
 import { signOut } from '@/lib/auth';
+import { supabase } from '@/lib/supabase-client';
+
+// admin API 已要求已驗證 token（middleware＋route-layer guard）：
+// 以既有 Supabase 登入 session 的 access token 帶 Authorization 呼叫，
+// 不硬編碼任何 token。無 session 時不帶 header，由 API 回 401 呈現錯誤。
+async function adminFetch(url: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      headers.set('Authorization', `Bearer ${session.access_token}`);
+    }
+  } catch {
+    // Supabase 未設定／session 讀取失敗：不帶 token，由 API 回 401 呈現
+  }
+  return fetch(url, { ...init, headers });
+}
 
 type ResourceItem = { id?: string; title: string; category?: string; url?: string };
 type SurveyRow = {
@@ -30,10 +49,10 @@ export default function AdminPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/surveys');
+      const res = await adminFetch('/api/admin/surveys');
       const data = await res.json();
       if (data?.ok) setSurveys(data.rows ?? []);
-      else setError(data?.message || 'Failed to load surveys');
+      else setError(data?.message || data?.error || 'Failed to load surveys');
     } catch (e) {
       setError('Network error');
     } finally {
@@ -43,7 +62,7 @@ export default function AdminPage() {
 
   const loadResources = useCallback(async () => {
     try {
-      const res = await fetch('/api/admin/resources');
+      const res = await adminFetch('/api/admin/resources');
       const data = await res.json();
       if (data?.ok) setResources(data.rows ?? []);
     } catch {}
@@ -57,14 +76,14 @@ export default function AdminPage() {
 
   const deleteSurvey = async (id?: string) => {
     if (!id) return;
-    const res = await fetch('/api/admin/surveys?id=' + encodeURIComponent(id), { method: 'DELETE' });
+    const res = await adminFetch('/api/admin/surveys?id=' + encodeURIComponent(id), { method: 'DELETE' });
     const data = await res.json();
     if (data?.ok) setSurveys((prev) => prev.filter((s) => s.id !== id));
   };
 
   const deleteResource = async (id?: string) => {
     if (!id) return;
-    const res = await fetch('/api/admin/resources?id=' + encodeURIComponent(id), { method: 'DELETE' });
+    const res = await adminFetch('/api/admin/resources?id=' + encodeURIComponent(id), { method: 'DELETE' });
     const data = await res.json();
     if (data?.ok) setResources((prev) => prev.filter((r) => r.id !== id));
   };
