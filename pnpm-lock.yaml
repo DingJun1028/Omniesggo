@@ -681,7 +681,7 @@ importers:
         specifier: ^10.7.1
         version: 10.7.1(postcss@8.5.35)
       eslint:
-        specifier: ^10.16.0
+        specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
       eslint-plugin-react:
         specifier: ^7.37.5
