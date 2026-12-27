@@ -62,8 +62,8 @@
     "isomorphic-dompurify": "^4.10.0",
     "jose": "^6.3.1",
     "jspdf": "^4.2.1",
-    "lucide-react": "^1.94.0",
-    "minimatch": "11.0.21",
+    "lucide-react": "^1.96.0",
+    "minimatch": "11.0.22",
     "ollama": "^0.6.4",
     "pdf-parse": "^2.4.5",
     "pg": "^8.23.1",
@@ -79,7 +79,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.0",
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@next/eslint-plugin-next": "16.5.3",
     "@octokit/rest": "^22.0.0",
     "@types/node": "^26.6.12",
@@ -111,9 +111,9 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0",
     "vinext": "^1.4.9",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.1",
-    "wrangler": "4.176.2",
+    "wrangler": "4.177.0",
     "yaml": "^2.9.1"
   },
   "engines": {
