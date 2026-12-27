@@ -1,4 +1,4 @@
-﻿name: Deploy Bilingual Translator (3-tier)
+name: Deploy Bilingual Translator (3-tier)
 on:
   workflow_dispatch:
   push:
@@ -22,6 +22,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Secret preflight
+        env:
+          VPS_SSH_KEY_PRESENT: ${{ secrets.VPS_SSH_KEY != '' }}
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ "$VPS_SSH_KEY_PRESENT" = "true" ] || missing="$missing VPS_SSH_KEY"
+          if [ -n "$missing" ]; then echo "::error::Missing required secrets:$missing"; exit 1; fi
       - name: Setup SSH
         uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
         with:
@@ -29,7 +37,7 @@ jobs:
       - name: Deploy STT + Translator
         run: |
           set -e
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "${VPS_USER}@${VPS_HOST}" bash -s <<'VPS'
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 "${VPS_USER}@${VPS_HOST}" bash -s <<'VPS'
             set -e
             cd /var/www/esggo
             # 修復 git dubious ownership (目錄可能由 root 建立, ubuntu 執行)
@@ -82,15 +90,15 @@ jobs:
           # STT (8791) 只綁 127.0.0.1 (安全: 不暴露公網) → 經 SSH 打 localhost;
           # 8788 主服務綁 0.0.0.0 可直打公網
           for i in $(seq 1 20); do
-            code=$(ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "${VPS_USER}@${VPS_HOST}" "curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:8791/health" || echo 000)
+            code=$(ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 "${VPS_USER}@${VPS_HOST}" "curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:8791/health" || echo 000)
             echo "STT (ssh localhost:8791) -> $code (try $i)"
             [ "$code" = "200" ] && break
             sleep 3
           done
           [ "$code" = "200" ] || { echo "HEALTH_FAIL: stt-whisper 8791"; exit 1; }
           for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://${VPS_HOST}:8788/health" || echo 000)
-            echo "Translator (${VPS_HOST}:8788) -> $code (try $i)"
+            code=$(ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 "${VPS_USER}@${VPS_HOST}" "curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:8788/health" || echo 000)
+            echo "Translator (ssh localhost:8788) -> $code (try $i)"
             [ "$code" = "200" ] && break
             sleep 3
           done
