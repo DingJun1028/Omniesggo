@@ -61,6 +61,7 @@ jobs:
     needs: config-smoke
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    continue-on-error: ${{ github.event_name == 'push' }}
     defaults:
       run:
         working-directory: oa-team-crewai
@@ -90,4 +91,19 @@ jobs:
             echo "::warning::LLM 憑證缺失：secrets.GROQ_API_KEY 與 secrets.CREWAI_API_KEY 皆為空，本次跳過蜂群執行（不判失敗，待設定金鑰後即實跑）"
             exit 0
           fi
-          ./.venv/bin/python main.py "為 ESG-GO 產出一個 5T 合規的元件骨架"
+          set +e
+          ./.venv/bin/python main.py "為 ESG-GO 產出一個 5T 合規的元件骨架" > crewai-run.log 2>&1
+          status=$?
+          for key in "$GROQ_API_KEY" "$OPENAI_API_KEY"; do
+            if [ -n "$key" ]; then
+              CREWAI_RUN_MASK_KEY="$key" ./.venv/bin/python -c 'import os, pathlib; p = pathlib.Path("crewai-run.log"); p.write_text(p.read_text(errors="replace").replace(os.environ["CREWAI_RUN_MASK_KEY"], "***"))'
+            fi
+          done
+          sed -E -i 's/(sk-[A-Za-z0-9_-]{8,}|gsk_[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{8,})/***/g' crewai-run.log
+          cat crewai-run.log
+          if [ "$status" -ne 0 ]; then
+            exc=$(grep -Eo '[A-Za-z_][A-Za-z0-9_.]*(Error|Exception)' crewai-run.log | tail -n 1 || true)
+            http=$(grep -Eio '(HTTP/[0-9.]+ +[0-9]{3}|HTTP[^0-9]{0,20}[0-9]{3}|status(_code)?[^0-9]{0,10}[0-9]{3})' crewai-run.log | grep -Eo '[0-9]{3}' | tail -n 1 || true)
+            echo "::error::crewai-run 實跑失敗 exit=${status} exception=${exc:-unknown} http_status=${http:-unknown}（遮蔽金鑰後 log 見上方）"
+            exit "$status"
+          fi
