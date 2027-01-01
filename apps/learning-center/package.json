@@ -16,7 +16,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",
-    "minimatch": "11.0.25",
+    "minimatch": "11.0.33",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
