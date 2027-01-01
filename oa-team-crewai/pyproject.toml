@@ -15,4 +15,4 @@ agents_dir = "agents"
 project_id = "2330330d-b354-48f7-ac9e-153fdb92d638"
 
 [tool.uv]
-constraint-dependencies = ["pillow>=13.0.0", "filelock>=4.2.1", "uv>=0.13.4"]
+constraint-dependencies = ["pillow>=13.0.0", "filelock>=4.2.1", "uv>=0.13.4", "pyarrow>=26.0.1,<27"]
