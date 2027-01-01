@@ -107,7 +107,8 @@ describe('route-auth', () => {
   it('公開路徑不誤擋、受保護前綴 segment-aware', () => {
     expect(isPublicRoute('/api/health')).toBe(true);
     expect(isPublicRoute('/api/health/metrics')).toBe(true);
-    expect(isPublicRoute('/api/evidence-upload')).toBe(true);
+    expect(isPublicRoute('/api/evidence-upload')).toBe(false);
+    expect(isProtectedApiRoute('/api/evidence-upload')).toBe(true);
     // 舊 startsWith 會把 /api/healthXYZ 誤判公開、/api/evidenceXYZ 誤判受保護
     expect(isPublicRoute('/api/healthXYZ')).toBe(false);
     expect(isProtectedApiRoute('/api/evidenceXYZ')).toBe(false);

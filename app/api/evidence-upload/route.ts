@@ -1,23 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { ERROR_CODES } from '@esggo/errors';
+import { requireAuth } from '@/lib/route-auth';
+import { jsonError } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Evidence Vault 上傳端點 (mod-src-vault-0001)
- * 免費算立：自託 MinIO (S3 相容) 於 VPS :19001。
- * 手寫 AWS SigV4 簽章，零新 npm 依賴。
+ * 免費算立：自託 MinIO (S3 相容) 於 VPS。手寫 AWS SigV4 簽章，零新 npm 依賴。
  *
- * 環境變數 (VPS .env 或部署環境)：
- *   MINIO_ENDPOINT   (default: 127.0.0.1:19001)
- *   MINIO_ACCESS_KEY (default: esggo-minio)
- *   MINIO_SECRET_KEY (default: MinioESGG0!2026)
- *   MINIO_BUCKET     (default: evidence-vault)
- * 無上述變數 → 本地 fallback：回傳 data URL（不阻塞 UI，標記 local:true）
+ * 安全（fail-closed）：
+ * - 必須通過 route-layer requireAuth（Bearer token）；未授權回 401，
+ *   不再是公開端點（PUBLIC_ROUTES 已移除、PROTECTED_API_PREFIXES 已加入）。
+ * - MINIO_ENDPOINT／MINIO_ACCESS_KEY／MINIO_SECRET_KEY／MINIO_BUCKET
+ *   皆為必填環境變數，無硬編碼預設憑證 fallback；任一缺失回 503 拒絕，
+ *   不以預設值連線。MINIO_REGION 為非憑證設定，預設 us-east-1。
+ * - 歷史硬編碼預設憑證視同已外洩，實際輪替由使用者親手執行（見 PR 輪替門）。
  */
 
 function buildSignature({
+  accessKey,
   secretKey,
   region,
   service,
@@ -25,6 +28,7 @@ function buildSignature({
   amzDate,
   canonicalRequest,
 }: {
+  accessKey: string;
   secretKey: string;
   region: string;
   service: string;
@@ -41,12 +45,14 @@ function buildSignature({
   const hash = crypto.createHash('sha256').update(canonicalRequest, 'utf8').digest('hex');
   const stringToSign = `AWS4-HMAC-SHA256\n${amzDate}\n${dateStamp}/${region}/${service}/aws4_request\n${hash}`;
   return 'AWS4-HMAC-SHA256 ' +
-    `Credential=${process.env.MINIO_ACCESS_KEY ?? 'esggo-minio'}/${dateStamp}/${region}/${service}/aws4_request, ` +
+    `Credential=${accessKey}/${dateStamp}/${region}/${service}/aws4_request, ` +
     `SignedHeaders=host;x-amz-content-sha256;x-amz-date, ` +
     `Signature=${crypto.createHmac('sha256', kSigning).update(stringToSign, 'utf8').digest('hex')}`;
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if ('response' in auth) return auth.response;
   try {
     const form = await req.formData();
     const file = form.get('file');
@@ -54,11 +60,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'no file' }, { status: 400 });
     }
 
-    const endpoint = process.env.MINIO_ENDPOINT ?? '127.0.0.1:19001';
-    const accessKey = process.env.MINIO_ACCESS_KEY ?? 'esggo-minio';
-    const secretKey = process.env.MINIO_SECRET_KEY ?? 'MinioESGG0!2026';
-    const bucket = process.env.MINIO_BUCKET ?? 'evidence-vault';
-    const region = process.env.MINIO_REGION ?? 'us-east-1';
+    const endpoint = process.env.MINIO_ENDPOINT?.trim();
+    const accessKey = process.env.MINIO_ACCESS_KEY?.trim();
+    const secretKey = process.env.MINIO_SECRET_KEY?.trim();
+    const bucket = process.env.MINIO_BUCKET?.trim();
+    const region = process.env.MINIO_REGION?.trim() || 'us-east-1';
+    if (!endpoint || !accessKey || !secretKey || !bucket) {
+      return jsonError('INTERNAL_ERROR', 'Evidence storage not configured', 503);
+    }
 
     const buf = Buffer.from(await file.arrayBuffer());
     const key = `evidence-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
@@ -72,7 +81,7 @@ export async function POST(req: NextRequest) {
       `x-amz-content-sha256:${payloadHash}\n` +
       `x-amz-date:${amzDate}\n\n` +
       `host;x-amz-content-sha256;x-amz-date\n${payloadHash}`;
-    const auth = buildSignature({ secretKey, region, service: 's3', dateStamp, amzDate, canonicalRequest });
+    const auth = buildSignature({ accessKey, secretKey, region, service: 's3', dateStamp, amzDate, canonicalRequest });
 
     const res = await fetch(url, {
       method: 'PUT',
