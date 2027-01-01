@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useRef } from 'react';
 import { UploadCloud, FileCheck, ShieldAlert, Loader2, Link } from 'lucide-react';
+import { authFetch } from '../../../lib/auth-fetch';
 
 /** 證據庫佐證元件 (mod-src-vault-0001) — Liquid Glass 拖曳上傳 */
 export default function EvidenceUploader({
@@ -21,7 +22,7 @@ export default function EvidenceUploader({
         // 真實上傳至 Evidence Vault (MinIO S3 相容, 免費算立自託)
         const fd = new FormData();
         fd.append('file', file);
-        const res = await fetch('/api/evidence-upload', { method: 'POST', body: fd });
+        const res = await authFetch('/api/evidence-upload', { method: 'POST', body: fd });
         const data = await res.json();
         if (!res.ok || !data.success) {
           throw new Error(data.error || 'upload failed');
