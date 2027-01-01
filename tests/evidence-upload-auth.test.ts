@@ -37,6 +37,7 @@ const ENV_KEYS = [
   'MINIO_SECRET_KEY',
   'MINIO_BUCKET',
   'MINIO_REGION',
+  'USE_GCP_JWT',
 ] as const;
 
 describe('evidence-upload auth + fail-closed env', () => {
@@ -49,6 +50,8 @@ describe('evidence-upload auth + fail-closed env', () => {
     // 隔離 Supabase 驗證路徑，避免測試打到真實服務
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    // 停用選用 GCP verifier，避免錯誤簽章案例走到憑證抓取（mock fetch）
+    delete process.env.USE_GCP_JWT;
     vi.stubGlobal('fetch', fetchMock);
   });
 

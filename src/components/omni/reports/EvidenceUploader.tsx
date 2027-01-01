@@ -12,6 +12,7 @@ export default function EvidenceUploader({
 }) {
   const [isDragging, setIsDragging] = useState(false);
   const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('憑證上傳失敗，請檢查檔案格式');
   const [evidenceUrl, setEvidenceUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -24,7 +25,12 @@ export default function EvidenceUploader({
         fd.append('file', file);
         const res = await authFetch('/api/evidence-upload', { method: 'POST', body: fd });
         const data = await res.json();
+        if (res.status === 401) {
+          setErrorMessage('尚未登入或登入已過期，請先登入後再上傳');
+          throw new Error('unauthorized');
+        }
         if (!res.ok || !data.success) {
+          setErrorMessage('憑證上傳失敗，請檢查檔案格式');
           throw new Error(data.error || 'upload failed');
         }
         setEvidenceUrl(data.url);
@@ -132,7 +138,7 @@ export default function EvidenceUploader({
         {status === 'error' && (
           <div className="flex flex-col items-center animate-fade-in-up">
             <ShieldAlert size={48} className="text-amber-500 dark:text-amber-400 mb-4" />
-            <p className="text-sm font-bold text-amber-700 dark:text-amber-200">憑證上傳失敗，請檢查檔案格式</p>
+            <p className="text-sm font-bold text-amber-700 dark:text-amber-200">{errorMessage}</p>
           </div>
         )}
       </div>

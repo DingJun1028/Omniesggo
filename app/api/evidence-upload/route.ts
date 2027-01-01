@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { ERROR_CODES } from '@esggo/errors';
 import { requireAuth } from '@/lib/route-auth';
+import { jsonError } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,10 +66,7 @@ export async function POST(req: NextRequest) {
     const bucket = process.env.MINIO_BUCKET?.trim();
     const region = process.env.MINIO_REGION?.trim() || 'us-east-1';
     if (!endpoint || !accessKey || !secretKey || !bucket) {
-      return NextResponse.json(
-        { success: false, error: 'Evidence storage not configured' },
-        { status: 503 }
-      );
+      return jsonError('INTERNAL_ERROR', 'Evidence storage not configured', 503);
     }
 
     const buf = Buffer.from(await file.arrayBuffer());
