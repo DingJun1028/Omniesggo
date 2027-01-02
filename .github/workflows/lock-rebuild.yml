@@ -1,0 +1,65 @@
+# 鎖檔重建（手動觸發）
+# 用途：升 major 版後 pnpm-lock.yaml 必要重建，但在地環境磁碟吃緊（iSH 約 2G 可用）
+# 不宜全量 install。改由 runner 只算鎖檔（--lockfile-only 不執行生命週期腳本），
+# 再把鎖檔提交回同一分支，讓 PR 檢查能過 --frozen-lockfile。
+name: Lock Rebuild
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 目標分支（只在此分支重建鎖檔，不動 main）
+        required: true
+        default: chore/bump-major-20270102
+      dry_run:
+        description: 只計算不提交（true/false）
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lock-rebuild-${{ github.event.inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch }}
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Rebuild lockfile only
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+
+      - name: Show lockfile delta
+        run: git --no-pager diff --stat -- pnpm-lock.yaml
+
+      - name: Commit lockfile back to branch
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          set -eu
+          if git diff --quiet -- pnpm-lock.yaml; then
+            echo "鎖檔無變動，跳過提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          git commit -m "chore(deps): rebuild pnpm-lock after major bumps"
+          git push origin "HEAD:${{ github.event.inputs.branch }}"
